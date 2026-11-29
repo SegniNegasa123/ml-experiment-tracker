@@ -115,7 +115,4 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 Released under the [MIT License](LICENSE).
 
 ## Acknowledgements
-
-Developed as the final project of CS 2010: Object-Oriented Programming (Fall 2026), Department of Electrical Engineering, Shaggar Institute of Technology, under the guidance of Dr. Jemal Bedaso.
-
 Datasets: Fisher, R. A. (1936). *Iris*. UCI Machine Learning Repository. https://doi.org/10.24432/C56C76. Aeberhard, S., & Forina, M. (1992). *Wine*. UCI Machine Learning Repository. https://doi.org/10.24432/C5PC7J.
