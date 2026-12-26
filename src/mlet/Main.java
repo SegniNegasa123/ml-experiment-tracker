@@ -1,12 +1,17 @@
 package mlet;
 
+import java.util.Map;
 import java.util.Scanner;
+import java.util.TreeMap;
+import mlet.data.CsvLoader;
 import mlet.data.Dataset;
+import mlet.exception.DatasetException;
 
 /** Entry point of the MLET console application. */
 public class Main {
 
     private static final Scanner INPUT = new Scanner(System.in);
+    private static final String IRIS_DATASET_PATH = "data/iris.csv";
 
     public static void main(String[] args) {
         System.out.println("=== ML Experiment Tracker (MLET) ===");
@@ -64,20 +69,25 @@ public class Main {
         }
     }
 
-    /** Builds a tiny dataset in code to show that the Dataset class works. */
+    /** Loads the Iris dataset from CSV and prints its summary and class distribution. */
     private static void showDatasetDemo() {
-        double[][] features = {
-                { 5.1, 3.5, 1.4, 0.2 },
-                { 7.0, 3.2, 4.7, 1.4 },
-                { 6.3, 3.3, 6.0, 2.5 }
-        };
-        String[] labels = { "setosa", "versicolor", "virginica" };
+        try {
+            Dataset iris = CsvLoader.load(IRIS_DATASET_PATH);
+            System.out.println(
+                    "Loaded dataset: " + iris.getName() + " (" + IRIS_DATASET_PATH + ")");
+            System.out.println("Samples: " + iris.size());
+            System.out.println("Features: " + iris.getFeatureCount());
 
-        Dataset demo = new Dataset(features, labels);
-        System.out.println("Dataset created with " + demo.size() + " samples.");
-        for (int i = 0; i < demo.size(); i++) {
-            System.out.println("Sample " + (i + 1) + ": label = " + demo.getLabels()[i]
-                    + ", first feature = " + demo.getFeatures()[i][0]);
+            Map<String, Integer> distribution = new TreeMap<>();
+            for (String label : iris.getLabels()) {
+                distribution.merge(label, 1, Integer::sum);
+            }
+            System.out.println("Class distribution:");
+            for (Map.Entry<String, Integer> entry : distribution.entrySet()) {
+                System.out.println("  " + entry.getKey() + ": " + entry.getValue());
+            }
+        } catch (DatasetException e) {
+            System.out.println("Could not load dataset: " + e.getMessage());
         }
     }
 
