@@ -5,7 +5,7 @@ package mlet.tracker;
  */
 public class Metrics {
 
-    private double accuracy;
+    private final double accuracy;
 
     /**
      * Creates a Metrics object.
@@ -17,18 +17,23 @@ public class Metrics {
     }
 
     /**
-     * Evaluates actual and predicted labels.
-     *
-     * @param actual the correct class labels
-     * @param predicted the predicted class labels
-     * @return a Metrics object containing the accuracy
+     * Restores a previously calculated accuracy value.
      */
-    public static Metrics evaluate(
-            String[] actual, String[] predicted) {
+    public static Metrics fromAccuracy(double accuracy) {
+        if (!Double.isFinite(accuracy) || accuracy < 0.0 || accuracy > 1.0) {
+            throw new IllegalArgumentException("Invalid accuracy value.");
+        }
+
+        return new Metrics(accuracy);
+    }
+
+    /**
+     * Evaluates actual and predicted labels.
+     */
+    public static Metrics evaluate(String[] actual, String[] predicted) {
 
         if (actual == null || predicted == null) {
-            throw new IllegalArgumentException(
-                    "Arrays cannot be null.");
+            throw new IllegalArgumentException("Arrays cannot be null.");
         }
 
         if (actual.length != predicted.length) {
@@ -39,6 +44,7 @@ public class Metrics {
         int correct = 0;
 
         for (int i = 0; i < actual.length; i++) {
+
             if (actual[i] == null || predicted[i] == null) {
                 throw new IllegalArgumentException(
                         "Labels cannot be null.");
@@ -59,11 +65,14 @@ public class Metrics {
     }
 
     /**
-     * Returns the classification accuracy.
-     *
-     * @return accuracy between 0.0 and 1.0
+     * Returns the accuracy.
      */
     public double getAccuracy() {
         return accuracy;
+    }
+
+    @Override
+    public String toString() {
+        return "Accuracy: " + accuracy;
     }
 }
