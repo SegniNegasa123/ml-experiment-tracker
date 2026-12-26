@@ -1,22 +1,21 @@
-
 package mlet.data;
 
 /**
- * Stores numeric feature values and one class label for each sample.
+ * Stores a named dataset containing numeric features and class labels.
  */
 public class Dataset {
 
+    private final String name;
     private final double[][] features;
     private final String[] labels;
 
     /**
-     * Creates a dataset using feature rows and class labels.
-     *
-     * @param features numeric values for each sample
-     * @param labels class label for each sample
-     * @throws IllegalArgumentException if inputs are null or their sizes differ
+     * Creates a named dataset.
      */
-    public Dataset(double[][] features, String[] labels) {
+    public Dataset(String name, double[][] features, String[] labels) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Dataset name must not be empty.");
+        }
 
         if (features == null || labels == null) {
             throw new IllegalArgumentException(
@@ -28,6 +27,7 @@ public class Dataset {
                     "Each sample must have exactly one label.");
         }
 
+        this.name = name;
         this.features = new double[features.length][];
 
         for (int i = 0; i < features.length; i++) {
@@ -35,7 +35,6 @@ public class Dataset {
                 throw new IllegalArgumentException(
                         "Feature rows must not be null.");
             }
-
             this.features[i] = features[i].clone();
         }
 
@@ -43,12 +42,17 @@ public class Dataset {
     }
 
     /**
-     * Returns a copy of the feature rows.
-     *
-     * @return the feature values
+     * Preserves compatibility with the original constructor.
      */
-    public double[][] getFeatures() {
+    public Dataset(double[][] features, String[] labels) {
+        this("Unnamed Dataset", features, labels);
+    }
 
+    public String getName() {
+        return name;
+    }
+
+    public double[][] getFeatures() {
         double[][] copy = new double[features.length][];
 
         for (int i = 0; i < features.length; i++) {
@@ -58,20 +62,10 @@ public class Dataset {
         return copy;
     }
 
-    /**
-     * Returns a copy of the class labels.
-     *
-     * @return the class labels
-     */
     public String[] getLabels() {
         return labels.clone();
     }
 
-    /**
-     * Returns the number of samples in the dataset.
-     *
-     * @return the number of samples
-     */
     public int size() {
         return labels.length;
     }
