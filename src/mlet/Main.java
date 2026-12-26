@@ -4,10 +4,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Scanner;
+import java.util.TreeMap;
 
+import mlet.data.CsvLoader;
 import mlet.data.Dataset;
+import mlet.exception.DatasetException;
 import mlet.model.KNNModel;
 import mlet.model.Model;
 import mlet.model.NaiveBayesModel;
@@ -96,7 +100,7 @@ public class Main {
                         System.out.println("Invalid option.");
                 }
 
-            } catch (IOException | IllegalArgumentException e) {
+            } catch (IOException | IllegalArgumentException | DatasetException e) {
                 System.out.println("Operation failed: " + e.getMessage());
             }
         }
@@ -122,7 +126,7 @@ public class Main {
     /**
      * Runs a new experiment.
      */
-    private static void runExperiment() throws IOException {
+    private static void runExperiment() throws IOException, DatasetException {
 
         System.out.println("\n--- Run Experiment ---");
 
@@ -157,17 +161,21 @@ public class Main {
     }
 
     /**
-     * Lets the user select a dataset.
+     * Lets the user select a CSV dataset and prints its summary.
      */
-    private static Dataset chooseDataset() {
+    private static Dataset chooseDataset() throws DatasetException {
 
         System.out.println("\nAvailable datasets:");
-        System.out.println("1. Iris demonstration dataset");
+        System.out.println("1. Iris (data/iris.csv)");
+        System.out.println("2. Wine (data/wine.csv)");
 
         int choice = readInt("Choose dataset: ");
 
         if (choice == 1) {
-            return createIrisDataset();
+            return loadDatasetWithSummary("data/iris.csv");
+        }
+        if (choice == 2) {
+            return loadDatasetWithSummary("data/wine.csv");
         }
 
         throw new IllegalArgumentException(
@@ -175,34 +183,23 @@ public class Main {
     }
 
     /**
-     * Creates a small demonstration dataset.
+     * Loads a dataset from CSV and prints sample count, feature count, and class distribution.
      */
-    private static Dataset createIrisDataset() {
+    private static Dataset loadDatasetWithSummary(String path) throws DatasetException {
+        Dataset dataset = CsvLoader.load(path);
+        System.out.println("\nLoaded dataset: " + dataset.getName() + " (" + path + ")");
+        System.out.println("Samples: " + dataset.size());
+        System.out.println("Features: " + dataset.getFeatureCount());
 
-        double[][] features = {
-                { 5.1, 3.5, 1.4, 0.2 },
-                { 4.9, 3.0, 1.4, 0.2 },
-                { 4.7, 3.2, 1.3, 0.2 },
-                { 5.0, 3.6, 1.4, 0.2 },
-
-                { 6.4, 3.2, 4.5, 1.5 },
-                { 6.9, 3.1, 4.9, 1.5 },
-                { 5.5, 2.3, 4.0, 1.3 },
-                { 6.5, 2.8, 4.6, 1.5 },
-
-                { 6.3, 3.3, 6.0, 2.5 },
-                { 5.8, 2.7, 5.1, 1.9 },
-                { 7.1, 3.0, 5.9, 2.1 },
-                { 6.5, 3.0, 5.8, 2.2 }
-        };
-
-        String[] labels = {
-                "setosa", "setosa", "setosa", "setosa",
-                "versicolor", "versicolor", "versicolor", "versicolor",
-                "virginica", "virginica", "virginica", "virginica"
-        };
-
-        return new Dataset("Iris", features, labels);
+        Map<String, Integer> distribution = new TreeMap<>();
+        for (String label : dataset.getLabels()) {
+            distribution.merge(label, 1, Integer::sum);
+        }
+        System.out.println("Class distribution:");
+        for (Map.Entry<String, Integer> entry : distribution.entrySet()) {
+            System.out.println("  " + entry.getKey() + ": " + entry.getValue());
+        }
+        return dataset;
     }
 
     /**
