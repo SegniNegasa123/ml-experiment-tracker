@@ -2,7 +2,7 @@
 
 ![Build](https://github.com/<SegniNegasa123>/ml-experiment-tracker/actions/workflows/build.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-17-orange)
-![License](https://img.shields.io/badge/License-MIT-blue)
+
 
 A lightweight Java application for recording, running, and comparing machine learning experiments. It uses no external libraries.
 
