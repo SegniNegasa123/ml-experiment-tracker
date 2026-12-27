@@ -1,10 +1,7 @@
 package mlet;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,9 +16,11 @@ import mlet.exception.InvalidSettingException;
 import mlet.model.KNNModel;
 import mlet.model.Model;
 import mlet.model.NaiveBayesModel;
+import mlet.storage.CsvExporter;
 import mlet.storage.ExperimentStorage;
 import mlet.storage.FileExperimentStorage;
 import mlet.tracker.Experiment;
+import mlet.tracker.ExperimentText;
 import mlet.tracker.ExperimentTracker;
 import mlet.tracker.Metrics;
 
@@ -30,14 +29,9 @@ import mlet.tracker.Metrics;
  */
 public class Main {
 
-    private static final String DATA_FOLDER = "data";
-    private static final String EXPERIMENTS_FILE = DATA_FOLDER + "/experiments.txt";
+    private static final String EXPERIMENTS_FILE = "data/experiments.txt";
     private static final double MIN_SPLIT = 0.1;
     private static final double MAX_SPLIT = 0.9;
-
-    /** Shows times in the time zone of the computer. */
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter
-            .ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
 
     private static final Scanner INPUT = new Scanner(System.in);
 
@@ -289,63 +283,27 @@ public class Main {
 
         System.out.println();
         System.out.printf("Experiment #%d  (%s)%n",
-                experiment.getId(), DATE_TIME.format(experiment.getTimestamp()));
+                experiment.getId(), ExperimentText.dateTime(experiment));
         System.out.printf("  Dataset:       %s%n", experiment.getDatasetName());
-        String parameters = formatParameters(experiment);
+        String parameters = ExperimentText.parameters(experiment);
         System.out.printf("  Model:         %s%s%n", experiment.getModelName(),
                 parameters.isEmpty() ? "" : " (" + parameters + ")");
         System.out.printf("  Split / seed:  %s / %d%n",
                 experiment.getSplitRatio(), experiment.getSeed());
         Metrics metrics = experiment.getMetrics();
-        System.out.printf("  Accuracy:      %s%n", formatMetric(metrics.getAccuracy()));
+        System.out.printf("  Accuracy:      %s%n", ExperimentText.metric(metrics.getAccuracy()));
         if (metrics.hasConfusionMatrix()) {
             System.out.printf("  Correct:       %d of %d%n",
                     metrics.getCorrectCount(), metrics.getTotalCount());
         }
-        System.out.printf("  Precision:     %s%n", formatMetric(metrics.getPrecision()));
-        System.out.printf("  Recall:        %s%n", formatMetric(metrics.getRecall()));
-        System.out.printf("  F1-score:      %s%n", formatMetric(metrics.getF1()));
-        System.out.printf("  Training time: %s%n", formatTime(experiment));
+        System.out.printf("  Precision:     %s%n", ExperimentText.metric(metrics.getPrecision()));
+        System.out.printf("  Recall:        %s%n", ExperimentText.metric(metrics.getRecall()));
+        System.out.printf("  F1-score:      %s%n", ExperimentText.metric(metrics.getF1()));
+        System.out.printf("  Training time: %s%n", ExperimentText.trainingTime(experiment));
 
         if (!experiment.getNotes().isEmpty()) {
             System.out.printf("  Notes:         %s%n", experiment.getNotes());
         }
-    }
-
-    /**
-     * Formats a metric with four decimals, or "n/a" for old records without it.
-     */
-    private static String formatMetric(double value) {
-        return Double.isNaN(value) ? "n/a" : String.format("%.4f", value);
-    }
-
-    /**
-     * Writes the model settings as text, for example "k=5", or "" if there are none.
-     */
-    private static String formatParameters(Experiment experiment) {
-
-        StringBuilder parameters = new StringBuilder();
-
-        for (Map.Entry<String, String> entry : experiment.getParameters().entrySet()) {
-
-            if (parameters.length() > 0) {
-                parameters.append("; ");
-            }
-
-            parameters.append(entry.getKey())
-                    .append("=")
-                    .append(entry.getValue());
-        }
-
-        return parameters.toString();
-    }
-
-    /**
-     * Formats the training time. Small datasets often train in less than one millisecond.
-     */
-    private static String formatTime(Experiment experiment) {
-        long millis = experiment.getTrainingTimeMillis();
-        return millis == 0 ? "less than 1 ms" : millis + " ms";
     }
 
     /**
@@ -385,8 +343,8 @@ public class Main {
                 "Experiment " + second.getId());
         System.out.printf("%-20s %-22s %-22s%n", "Model",
                 first.getModelName(), second.getModelName());
-        String firstParameters = formatParameters(first);
-        String secondParameters = formatParameters(second);
+        String firstParameters = ExperimentText.parameters(first);
+        String secondParameters = ExperimentText.parameters(second);
         System.out.printf("%-20s %-22s %-22s%n", "Parameters",
                 firstParameters.isEmpty() ? "none" : firstParameters,
                 secondParameters.isEmpty() ? "none" : secondParameters);
@@ -399,42 +357,19 @@ public class Main {
         Metrics a = first.getMetrics();
         Metrics b = second.getMetrics();
         System.out.printf("%-20s %-22s %-22s%n", "Accuracy",
-                formatMetric(a.getAccuracy()), formatMetric(b.getAccuracy()));
+                ExperimentText.metric(a.getAccuracy()), ExperimentText.metric(b.getAccuracy()));
         System.out.printf("%-20s %-22s %-22s%n", "Precision (macro)",
-                formatMetric(a.getPrecision()), formatMetric(b.getPrecision()));
+                ExperimentText.metric(a.getPrecision()), ExperimentText.metric(b.getPrecision()));
         System.out.printf("%-20s %-22s %-22s%n", "Recall (macro)",
-                formatMetric(a.getRecall()), formatMetric(b.getRecall()));
+                ExperimentText.metric(a.getRecall()), ExperimentText.metric(b.getRecall()));
         System.out.printf("%-20s %-22s %-22s%n", "F1-score (macro)",
-                formatMetric(a.getF1()), formatMetric(b.getF1()));
+                ExperimentText.metric(a.getF1()), ExperimentText.metric(b.getF1()));
         System.out.printf("%-20s %-22s %-22s%n", "Training time",
-                formatTime(first), formatTime(second));
+                ExperimentText.trainingTime(first), ExperimentText.trainingTime(second));
 
         System.out.println();
-        System.out.println(describeBetter(first, second));
+        System.out.println(ExperimentText.better(first, second));
         System.out.println("================================");
-    }
-
-    /**
-     * Says which experiment has the higher F1-score.
-     */
-    private static String describeBetter(Experiment first, Experiment second) {
-
-        if (!first.getDatasetName().equals(second.getDatasetName())) {
-            return "Better F1-score: not compared, the datasets are different";
-        }
-
-        double firstF1 = first.getMetrics().getF1();
-        double secondF1 = second.getMetrics().getF1();
-
-        if (Double.isNaN(firstF1) || Double.isNaN(secondF1)) {
-            return "Better F1-score: not available for old experiments";
-        }
-        if (Math.abs(firstF1 - secondF1) < 1e-9) {
-            return "Better F1-score: tie";
-        }
-
-        int betterId = firstF1 > secondF1 ? first.getId() : second.getId();
-        return "Better F1-score: Experiment " + betterId;
     }
 
     /**
@@ -545,73 +480,12 @@ public class Main {
 
         if (fileName.isEmpty()) {
             fileName = "experiments.csv";
-        } else if (!fileName.toLowerCase().endsWith(".csv")) {
-            fileName = fileName + ".csv";
         }
 
-        Path path = Path.of(fileName).toAbsolutePath().normalize();
-
-        // The data folder holds the datasets, and an export there could overwrite them.
-        if (path.startsWith(Path.of(DATA_FOLDER).toAbsolutePath().normalize())) {
-            throw new InvalidSettingException(
-                    "Choose a file outside the " + DATA_FOLDER + " folder.");
-        }
-
-        StringBuilder csv = new StringBuilder();
-
-        csv.append("ID,Timestamp,Dataset,Model,Parameters,Accuracy,Precision,Recall,F1,")
-                .append("TrainingTimeMillis,SplitRatio,Seed,Notes\n");
-
-        for (Experiment experiment : experiments) {
-
-            csv.append(experiment.getId()).append(",")
-                    .append(csvEscape(
-                            experiment.getTimestamp().toString())).append(",")
-                    .append(csvEscape(
-                            experiment.getDatasetName())).append(",")
-                    .append(csvEscape(
-                            experiment.getModelName())).append(",")
-                    .append(csvEscape(formatParameters(experiment))).append(",")
-                    .append(csvMetric(experiment.getMetrics().getAccuracy())).append(",")
-                    .append(csvMetric(experiment.getMetrics().getPrecision())).append(",")
-                    .append(csvMetric(experiment.getMetrics().getRecall())).append(",")
-                    .append(csvMetric(experiment.getMetrics().getF1())).append(",")
-                    .append(experiment.getTrainingTimeMillis()).append(",")
-                    .append(experiment.getSplitRatio()).append(",")
-                    .append(experiment.getSeed()).append(",")
-                    .append(csvEscape(experiment.getNotes()))
-                    .append("\n");
-        }
-
-        try {
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, csv.toString());
-        } catch (IOException e) {
-            throw new IOException("Could not write " + path
-                    + ". Close the file if it is open, or choose another name.", e);
-        }
+        Path path = CsvExporter.export(fileName, experiments);
 
         System.out.println("Exported " + experiments.size()
                 + (experiments.size() == 1 ? " experiment to " : " experiments to ") + path);
-    }
-
-    /**
-     * Writes a metric for CSV, leaving the cell empty when it is not available.
-     */
-    private static String csvMetric(double value) {
-        return Double.isNaN(value) ? "" : String.valueOf(value);
-    }
-
-    /**
-     * Escapes a CSV field.
-     */
-    private static String csvEscape(String value) {
-
-        if (value == null) {
-            return "";
-        }
-
-        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     /**
