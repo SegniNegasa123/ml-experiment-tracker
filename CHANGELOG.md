@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-27
 
 ### Added
 - Project structure, documentation, and CI build check.
@@ -14,9 +14,14 @@
 - Console menu: run, list, compare, search, sort, and export to CSV.
 
 ### Changed
-- Experiments are printed as readable blocks, and the comparison table shows more fields.
+- Experiments are printed as readable blocks, and the comparison says which F1-score is better.
+- Dates are shown in the time zone of the computer.
+- The tracker uses `Dataset.split`, so the splitting code exists only once.
 - Team now commits directly to `main`.
 
 ### Fixed
 - The program exits cleanly when console input ends.
+- The split ratio must be from 0.1 to 0.9, and k cannot be larger than the training set.
+- CSV export can no longer overwrite the files in the `data` folder.
+- Clear messages for a missing dataset file and a damaged experiments file.
 - README badge and clone links.

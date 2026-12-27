@@ -20,12 +20,20 @@ classDiagram
     class Metrics
     class Experiment
     class ExperimentTracker
-    class ExperimentStorage
+    class CsvLoader
+    class ExperimentStorage {
+        <<interface>>
+        +save(List) void
+        +load() List
+    }
+    class FileExperimentStorage
 
     Model <|.. BaseModel
     BaseModel <|-- KNNModel
     BaseModel <|-- NaiveBayesModel
     Model ..> Dataset
+    CsvLoader ..> Dataset
+    ExperimentStorage <|.. FileExperimentStorage
     Experiment --> Metrics
     ExperimentTracker "1" o-- "*" Experiment
     ExperimentTracker ..> Model
@@ -35,7 +43,7 @@ classDiagram
 ## Data flow
 
 1. The user loads a CSV file into a `Dataset`.
-2. The `Dataset` is split into training and test parts.
+2. The `Dataset` is shuffled with the seed and split into training and test parts.
 3. A `Model` is trained on the training part and predicts the test part.
 4. `Metrics` compares predictions with the true labels.
 5. An `Experiment` stores the settings and metrics, and `ExperimentTracker` keeps it in a list.
@@ -66,16 +74,17 @@ precision is 0.9410.
 
 | Concept | Where |
 |---|---|
-| Abstraction | `Model` interface |
-| Inheritance | `BaseModel` and its subclasses |
+| Abstraction | `Model` and `ExperimentStorage` interfaces |
+| Inheritance | `BaseModel` and its subclasses, `DatasetFormatException` extends `DatasetException` |
 | Polymorphism | The tracker calls any `Model` the same way |
 | Encapsulation | Private fields with getters in `Dataset`, `Experiment`, `Metrics` |
-| Collections | `ArrayList`, `HashMap` in the tracker |
+| Collections | `ArrayList` in the tracker, `TreeMap` in Naive Bayes, `HashMap` in storage |
+| Sorting | `Experiment` is `Comparable` by time, and `Comparator` sorts by other values |
 | Exception handling | Custom exceptions for bad input and missing files |
-| File handling | `ExperimentStorage`, CSV loading |
+| File handling | `FileExperimentStorage`, `CsvLoader`, CSV export |
 
 ## Design decisions
 
 - **No external libraries:** keeps the project easy to build and every algorithm easy to explain.
 - **Plain text storage:** simple to inspect, debug, and demonstrate.
-- **Small datasets:** training takes milliseconds, so demos are fast and reliable.
+- **Small datasets:** training takes a few milliseconds or less, so demos are fast and reliable.

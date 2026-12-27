@@ -3,7 +3,6 @@
 ![Build](https://github.com/SegniNegasa123/ml-experiment-tracker/actions/workflows/build.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 
-
 A lightweight Java application for recording, running, and comparing machine learning experiments. It uses no external libraries.
 
 ## Overview
@@ -17,33 +16,37 @@ When people train machine learning models, they try many settings and usually lo
 - [x] Record each experiment: model, parameters, data split, metrics, training time, notes
 - [x] Metrics: accuracy, macro precision, recall, F1-score, confusion matrix
 - [x] Search by model or dataset, sort by metric, compare experiments side by side
-- [x] Persistent storage in plain text files
+- [x] Persistent storage in a plain text file
 - [x] Export a summary report as CSV
 
 ## Example session
 
 ```text
-=== ML Experiment Tracker (MLET) ===
-========== MAIN MENU ==========
-1. Run experiment
-2. List experiments
-3. Compare experiments
-4. Search experiments
-5. Sort experiments
-6. Export experiments to CSV
-0. Exit
 Choose an option: 1
 Choose dataset: 1
 Choose model: 1
 Enter k (number of neighbors): 5
 Enter training split ratio (0.1 - 0.9): 0.8
 Enter random seed: 42
+Enter experiment notes (optional): First test
 
-Experiment #1  (2026-12-27T17:02:40Z)
+Experiment #1  (2026-12-27 23:11:50)
   Dataset:       iris
-  Model:         k-NN {k=5}
-  Split / seed:  0.80 / 42
+  Model:         k-NN (k=5)
+  Split / seed:  0.8 / 42
   Accuracy:      0.9333
+  Correct:       28 of 30
+  Precision:     0.9410
+  Recall:        0.9410
+  F1-score:      0.9410
+  Training time: less than 1 ms
+  Notes:         First test
+
+Confusion matrix (rows = actual, columns = predicted)
+                       Iris-setosa  Iris-versicolor   Iris-virginica
+      Iris-setosa                7                0                0
+  Iris-versicolor                0                9                1
+   Iris-virginica                0                1               12
 ```
 
 ## Getting Started
@@ -62,14 +65,14 @@ javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
 java -cp out mlet.Main
 ```
 
-Run the program from the project root folder. It reads `data/iris.csv` and `data/wine.csv` by that relative path, and saves experiments to `data/experiments.txt`.
-
 Build and run (macOS / Linux):
 
 ```bash
 javac -d out $(find src -name "*.java")
 java -cp out mlet.Main
 ```
+
+Run the program from the project root folder. It reads `data/iris.csv` and `data/wine.csv` by that relative path, and saves experiments to `data/experiments.txt`.
 
 ## Running the tests
 
@@ -135,4 +138,5 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before you commit.
 | Yemsrach Mihret Mekuanint | Storage, exceptions, testing |
 
 ## Acknowledgements
+
 Datasets: Fisher, R. A. (1936). *Iris*. UCI Machine Learning Repository. https://doi.org/10.24432/C56C76. Aeberhard, S., & Forina, M. (1992). *Wine*. UCI Machine Learning Repository. https://doi.org/10.24432/C5PC7J.
