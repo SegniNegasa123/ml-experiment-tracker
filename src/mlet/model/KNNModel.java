@@ -34,6 +34,10 @@ public class KNNModel extends BaseModel {
     public void train(Dataset trainData) {
         validateTrainingData(trainData);
         double[][] raw = trainData.getFeatures();
+        if (k > raw.length) {
+            throw new IllegalArgumentException(
+                    "k is " + k + ", but there are only " + raw.length + " training samples.");
+        }
         int featureCount = raw[0].length;
         min = new double[featureCount];
         range = new double[featureCount];
@@ -71,9 +75,8 @@ public class KNNModel extends BaseModel {
         // Stable sort: equal distances keep training order, so results are reproducible.
         Arrays.sort(order, (a, b) -> Double.compare(distances[a], distances[b]));
 
-        int neighbors = Math.min(k, n);
         Map<String, Integer> votes = new LinkedHashMap<>();
-        for (int i = 0; i < neighbors; i++) {
+        for (int i = 0; i < k; i++) {
             votes.merge(trainLabels[order[i]], 1, Integer::sum);
         }
 

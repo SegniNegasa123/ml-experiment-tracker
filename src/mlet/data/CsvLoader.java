@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,6 +92,10 @@ public final class CsvLoader {
                 featureRows.add(row);
                 labels.add(label);
             }
+        } catch (NoSuchFileException e) {
+            throw new DatasetException(
+                    "Dataset file '" + path + "' was not found. "
+                            + "Run the program from the main project folder.", e);
         } catch (IOException e) {
             throw new DatasetException(
                     "Failed to read dataset from '" + path + "': " + e.getMessage(), e);
