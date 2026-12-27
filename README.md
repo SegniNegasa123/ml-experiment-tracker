@@ -76,7 +76,7 @@ java -cp out mlet.Main
 
 ```text
 .
-├── .github/          CI workflow, issue and pull request templates
+├── .github/          CI workflow and issue templates
 ├── data/             Datasets and their sources
 ├── docs/             Architecture and design documents
 ├── src/mlet/
