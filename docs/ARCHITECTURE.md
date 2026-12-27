@@ -41,6 +41,27 @@ classDiagram
 5. An `Experiment` stores the settings and metrics, and `ExperimentTracker` keeps it in a list.
 6. `ExperimentStorage` saves the list to a file so it survives restarts.
 
+## How the metrics are calculated
+
+`Metrics.evaluate(actual, predicted)` first builds a confusion matrix. Rows are the
+actual classes and columns are the predicted classes. Every other score comes from it.
+
+| Metric | Formula | Meaning |
+|---|---|---|
+| Accuracy | correct / total | How many of all predictions were right |
+| Precision | TP / (TP + FP) | When the model says a class, how often it is right |
+| Recall | TP / (TP + FN) | How many samples of a class the model found |
+| F1-score | 2PR / (P + R) | One number that balances precision and recall |
+
+TP = true positives, FP = false positives, FN = false negatives.
+
+Precision, recall and F1-score are macro averages: they are calculated for each class
+and then averaged, so every class counts equally. If a denominator is 0, the score is 0.
+
+Example (Iris, k-NN, k = 5, split 0.8, seed 42): 28 of 30 predictions are correct, so
+accuracy is 0.9333. The precision per class is 1.00, 0.90 and 0.923, so the macro
+precision is 0.9410.
+
 ## OOP concepts used
 
 | Concept | Where |
