@@ -63,9 +63,9 @@ public class Main {
 
             printMenu();
 
-            int choice = readInt("Choose an option: ");
-
             try {
+                int choice = readInt("Choose an option: ");
+
                 switch (choice) {
 
                     case 1:
@@ -99,6 +99,10 @@ public class Main {
                     default:
                         System.out.println("Invalid option.");
                 }
+
+            } catch (IllegalStateException e) {
+                System.out.println("\nInput ended. Exiting application.");
+                running = false;
 
             } catch (IOException | IllegalArgumentException | DatasetException e) {
                 System.out.println("Operation failed: " + e.getMessage());
@@ -174,6 +178,7 @@ public class Main {
         if (choice == 1) {
             return loadDatasetWithSummary("data/iris.csv");
         }
+
         if (choice == 2) {
             return loadDatasetWithSummary("data/wine.csv");
         }
@@ -183,22 +188,32 @@ public class Main {
     }
 
     /**
-     * Loads a dataset from CSV and prints sample count, feature count, and class distribution.
+     * Loads a dataset from CSV and prints sample count, feature count,
+     * and class distribution.
      */
-    private static Dataset loadDatasetWithSummary(String path) throws DatasetException {
+    private static Dataset loadDatasetWithSummary(String path)
+            throws DatasetException {
+
         Dataset dataset = CsvLoader.load(path);
-        System.out.println("\nLoaded dataset: " + dataset.getName() + " (" + path + ")");
+
+        System.out.println(
+                "\nLoaded dataset: " + dataset.getName() + " (" + path + ")");
         System.out.println("Samples: " + dataset.size());
         System.out.println("Features: " + dataset.getFeatureCount());
 
         Map<String, Integer> distribution = new TreeMap<>();
+
         for (String label : dataset.getLabels()) {
             distribution.merge(label, 1, Integer::sum);
         }
+
         System.out.println("Class distribution:");
+
         for (Map.Entry<String, Integer> entry : distribution.entrySet()) {
-            System.out.println("  " + entry.getKey() + ": " + entry.getValue());
+            System.out.println(
+                    "  " + entry.getKey() + ": " + entry.getValue());
         }
+
         return dataset;
     }
 
@@ -420,10 +435,23 @@ public class Main {
 
         StringBuilder csv = new StringBuilder();
 
-        csv.append("ID,Timestamp,Dataset,Model,Accuracy,")
+        csv.append("ID,Timestamp,Dataset,Model,Parameters,Accuracy,")
                 .append("TrainingTimeMillis,SplitRatio,Seed,Notes\n");
 
         for (Experiment experiment : experiments) {
+
+            StringBuilder parameters = new StringBuilder();
+
+            for (var entry : experiment.getParameters().entrySet()) {
+
+                if (parameters.length() > 0) {
+                    parameters.append("; ");
+                }
+
+                parameters.append(entry.getKey())
+                        .append("=")
+                        .append(entry.getValue());
+            }
 
             csv.append(experiment.getId()).append(",")
                     .append(csvEscape(
@@ -432,6 +460,7 @@ public class Main {
                             experiment.getDatasetName())).append(",")
                     .append(csvEscape(
                             experiment.getModelName())).append(",")
+                    .append(csvEscape(parameters.toString())).append(",")
                     .append(experiment.getMetrics().getAccuracy()).append(",")
                     .append(experiment.getTrainingTimeMillis()).append(",")
                     .append(experiment.getSplitRatio()).append(",")
@@ -470,66 +499,67 @@ public class Main {
      */
     private static int readInt(String prompt) {
 
-    while (true) {
+        while (true) {
 
-        System.out.print(prompt);
+            System.out.print(prompt);
 
-        if (!INPUT.hasNextLine()) {
-            throw new IllegalStateException(
-                    "No console input available. Please restart the application.");
-        }
+            if (!INPUT.hasNextLine()) {
+                throw new IllegalStateException(
+                        "No console input available. Please restart the application.");
+            }
 
-        try {
-            return Integer.parseInt(INPUT.nextLine().trim());
+            try {
+                return Integer.parseInt(INPUT.nextLine().trim());
 
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid whole number.");
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid whole number.");
+            }
         }
     }
-}
 
     /**
      * Reads a long integer safely.
      */
     private static long readLong(String prompt) {
 
-    while (true) {
+        while (true) {
 
-        System.out.print(prompt);
+            System.out.print(prompt);
 
-        if (!INPUT.hasNextLine()) {
-            throw new IllegalStateException(
-                    "No console input available. Please restart the application.");
-        }
+            if (!INPUT.hasNextLine()) {
+                throw new IllegalStateException(
+                        "No console input available. Please restart the application.");
+            }
 
-        try {
-            return Long.parseLong(INPUT.nextLine().trim());
+            try {
+                return Long.parseLong(INPUT.nextLine().trim());
 
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid integer.");
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid integer.");
+            }
         }
     }
-}
+
     /**
      * Reads a decimal number safely.
      */
     private static double readDouble(String prompt) {
 
-    while (true) {
+        while (true) {
 
-        System.out.print(prompt);
+            System.out.print(prompt);
 
-        if (!INPUT.hasNextLine()) {
-            throw new IllegalStateException(
-                    "No console input available. Please restart the application.");
-        }
+            if (!INPUT.hasNextLine()) {
+                throw new IllegalStateException(
+                        "No console input available. Please restart the application.");
+            }
 
-        try {
-            return Double.parseDouble(INPUT.nextLine().trim());
+            try {
+                return Double.parseDouble(INPUT.nextLine().trim());
 
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid decimal number.");
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid decimal number.");
+            }
         }
     }
-}
 }

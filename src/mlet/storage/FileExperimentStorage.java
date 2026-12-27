@@ -2,8 +2,10 @@ package mlet.storage;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -14,7 +16,6 @@ import java.util.Map;
 
 import mlet.tracker.Experiment;
 import mlet.tracker.Metrics;
-
 /**
  * Saves and loads experiment records using a plain-text file.
  */
@@ -90,13 +91,39 @@ public class FileExperimentStorage implements ExperimentStorage {
             lines.add(line);
         }
 
-        Path parent = filePath.getParent();
+        Path absolutePath = filePath.toAbsolutePath();
+        Path parent = absolutePath.getParent();
 
         if (parent != null) {
             Files.createDirectories(parent);
         }
 
-        Files.write(filePath, lines, StandardCharsets.UTF_8);
+        Path tempFile = Files.createTempFile(
+                parent,
+                "experiments-",
+                ".tmp");
+
+        try {
+            Files.write(tempFile, lines, StandardCharsets.UTF_8);
+
+            try {
+                Files.move(
+                        tempFile,
+                        absolutePath,
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+
+            } catch (AtomicMoveNotSupportedException e) {
+
+                Files.move(
+                        tempFile,
+                        absolutePath,
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+
+        } finally {
+            Files.deleteIfExists(tempFile);
+        }
     }
 
     @Override
