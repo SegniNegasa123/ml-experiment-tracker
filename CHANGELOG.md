@@ -8,6 +8,9 @@
 - `Model` interface, `BaseModel`, k-NN and Gaussian Naive Bayes models.
 - `Experiment`, `ExperimentTracker` and `Metrics` (accuracy, macro precision, recall, F1-score, confusion matrix).
 - File storage of experiments in `data/experiments.txt`.
+- Saved experiments keep their confusion matrix, and old records still load.
+- Custom exceptions for bad dataset files, wrong settings and unknown experiment IDs.
+- Tests in `test/mlet/MletTest.java`.
 - Console menu: run, list, compare, search, sort, and export to CSV.
 
 ### Changed

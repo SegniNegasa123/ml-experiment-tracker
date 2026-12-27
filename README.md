@@ -71,6 +71,15 @@ javac -d out $(find src -name "*.java")
 java -cp out mlet.Main
 ```
 
+## Running the tests
+
+The tests are plain Java and need no library. Build the project first, then run (Windows, macOS, Linux):
+
+```bash
+javac -cp out -d out test/mlet/MletTest.java
+java -cp out mlet.MletTest
+```
+
 ## Project Structure
 
 ```text
@@ -85,6 +94,7 @@ java -cp out mlet.Main
 │   ├── tracker/      Experiment, metrics, tracker
 │   ├── storage/      Saving and loading experiments
 │   └── exception/    Custom exceptions
+├── test/mlet/        Tests for metrics, CSV loading, storage and tracker
 ├── CONTRIBUTING.md
 └── CHANGELOG.md
 ```
@@ -108,7 +118,7 @@ Both come from the UCI Machine Learning Repository. See [data/README.md](data/RE
 |---|---|---|
 | v0.1 | Project setup, repository, starter classes | Done |
 | v0.2 | MVP: load Iris, run k-NN, save, list, compare | Done |
-| v1.0 | Full metrics (precision, recall, F1, confusion matrix), unit tests, final polish | In progress |
+| v1.0 | Full metrics (precision, recall, F1, confusion matrix), unit tests, final polish | Done |
 
 ## Contributing
 
