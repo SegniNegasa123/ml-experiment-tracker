@@ -87,8 +87,7 @@ java -cp out mlet.Main
 │   ├── storage/      Saving and loading experiments
 │   └── exception/    Custom exceptions
 ├── CONTRIBUTING.md
-├── CHANGELOG.md
-└── LICENSE
+└── CHANGELOG.md
 ```
 
 ## Design
@@ -125,10 +124,6 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before you commit.
 | Segni Seyoum Negasa | Models (k-NN, Naive Bayes) |
 | Tarik Sisay Nigusse | Metrics and comparison |
 | Yemsrach Mihret Mekuanint | Storage, exceptions, testing |
-
-## License
-
-Released under the [MIT License](LICENSE).
 
 ## Acknowledgements
 Datasets: Fisher, R. A. (1936). *Iris*. UCI Machine Learning Repository. https://doi.org/10.24432/C56C76. Aeberhard, S., & Forina, M. (1992). *Wine*. UCI Machine Learning Repository. https://doi.org/10.24432/C5PC7J.
