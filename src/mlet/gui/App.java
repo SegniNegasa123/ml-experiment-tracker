@@ -19,6 +19,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -37,6 +38,7 @@ import mlet.model.KNNModel;
 import mlet.model.Model;
 import mlet.model.NaiveBayesModel;
 import mlet.storage.FileExperimentStorage;
+import mlet.tracker.Experiment;
 import mlet.tracker.ExperimentTracker;
 
 /**
@@ -58,6 +60,9 @@ public final class App extends JFrame {
     private final NumberBox k = new NumberBox("k", "5");
     private final NumberBox split = new NumberBox("Split", "0.8");
     private final NumberBox seed = new NumberBox("Seed", "42");
+    private final HintField notes = new HintField("Notes (optional)",
+            Theme.FIELD, Theme.LINE, Theme.INK, Theme.MUTED);
+    private final JLabel summary = new JLabel(" ");
     private final PillButton run =
             new PillButton("Run experiment", Theme.ORANGE, Color.WHITE, 12);
     private final JLabel error = new JLabel(" ");
@@ -69,7 +74,7 @@ public final class App extends JFrame {
     private final CardLayout pages = new CardLayout();
     private final JPanel page = new JPanel(pages);
     private final ResultView result = new ResultView();
-    private final HistoryView history = new HistoryView();
+    private final HistoryView history = new HistoryView(this::open);
 
     /**
      * Builds the window.
@@ -86,7 +91,7 @@ public final class App extends JFrame {
 
         JPanel body = new JPanel(new BorderLayout(20, 0));
         body.setOpaque(false);
-        body.setBorder(BorderFactory.createEmptyBorder(16, 28, 20, 28));
+        body.setBorder(BorderFactory.createEmptyBorder(12, 28, 14, 28));
         body.add(buildStage(), BorderLayout.CENTER);
         body.add(buildControls(), BorderLayout.EAST);
         content.add(body, BorderLayout.CENTER);
@@ -96,6 +101,8 @@ public final class App extends JFrame {
         resultTab.addActionListener(e -> showPage(RESULT));
         historyTab.addActionListener(e -> showPage(HISTORY));
         knn.addItemListener(e -> k.setEnabled(knn.isSelected()));
+        iris.addItemListener(e -> showSummary());
+        showSummary();
         getRootPane().setDefaultButton(run);
         history.show(tracker.getAll());
 
@@ -135,17 +142,47 @@ public final class App extends JFrame {
                     ? new KNNModel(k.readInt()) : new NaiveBayesModel();
             double splitRatio = split.readDecimal(0.1, 0.9);
             long randomSeed = seed.readLong();
-            Dataset dataset = CsvLoader.load(
-                    iris.isSelected() ? "data/iris.csv" : "data/wine.csv");
 
-            result.show(tracker.runExperiment(dataset, model, splitRatio, randomSeed, ""));
+            Experiment experiment = tracker.runExperiment(
+                    loadDataset(), model, splitRatio, randomSeed, notes.getText().trim());
             history.show(tracker.getAll());
+            notes.setText("");
             error.setText(" ");
-            showPage(RESULT);
+            open(experiment);
         } catch (IOException | DatasetException | InvalidSettingException
                 | IllegalArgumentException e) {
             error.setText("<html>" + e.getMessage() + "</html>");
         }
+    }
+
+    private Dataset loadDataset() throws DatasetException {
+        return CsvLoader.load(iris.isSelected() ? "data/iris.csv" : "data/wine.csv");
+    }
+
+    /** Shows the number of features and the size of each class of the chosen dataset. */
+    private void showSummary() {
+        try {
+            Dataset dataset = loadDataset();
+            Map<String, Integer> sizes = new TreeMap<>();
+            for (String label : dataset.getLabels()) {
+                sizes.merge(label, 1, Integer::sum);
+            }
+            StringBuilder text = new StringBuilder();
+            for (int size : sizes.values()) {
+                text.append(text.length() == 0 ? "" : ", ").append(size);
+            }
+            summary.setText(dataset.getFeatureCount() + " features, "
+                    + sizes.size() + " classes (" + text + ")");
+        } catch (DatasetException e) {
+            summary.setText(" ");
+            error.setText("<html>" + e.getMessage() + "</html>");
+        }
+    }
+
+    /** Shows one experiment on the result page. */
+    private void open(Experiment experiment) {
+        result.show(experiment);
+        showPage(RESULT);
     }
 
     private void showPage(String name) {
@@ -186,9 +223,22 @@ public final class App extends JFrame {
         numbers.add(k);
         numbers.add(split);
         numbers.add(seed);
+        numbers.setOpaque(false);
+
+        JPanel settings = new JPanel(new BorderLayout(0, 8));
+        settings.add(numbers, BorderLayout.NORTH);
+        settings.add(notes, BorderLayout.CENTER);
+
+        summary.setFont(Theme.sans(Font.PLAIN, 12));
+        summary.setForeground(Theme.MUTED);
+        JPanel datasets = new JPanel(new BorderLayout(0, 7));
+        JPanel datasetKeys = pair(iris, wine);
+        datasetKeys.setOpaque(false);
+        datasets.add(datasetKeys, BorderLayout.NORTH);
+        datasets.add(summary, BorderLayout.CENTER);
 
         run.setFont(Theme.sans(Font.BOLD, 16));
-        run.setPreferredSize(new Dimension(0, 52));
+        run.setPreferredSize(new Dimension(0, 46));
         error.setFont(Theme.sans(Font.BOLD, 13));
         error.setForeground(Theme.ORANGE.darker());
         error.setVerticalAlignment(JLabel.TOP);
@@ -200,10 +250,10 @@ public final class App extends JFrame {
         place.gridx = 0;
         place.weightx = 1;
         place.fill = GridBagConstraints.BOTH;
-        place.insets = new Insets(0, 0, 12, 0);
-        controls.add(card("Dataset", pair(iris, wine)), place);
+        place.insets = new Insets(0, 0, 9, 0);
+        controls.add(card("Dataset", datasets), place);
         controls.add(card("Model", pair(knn, naiveBayes)), place);
-        controls.add(card("Settings", numbers), place);
+        controls.add(card("Settings", settings), place);
         controls.add(run, place);
         place.weighty = 1;
         controls.add(error, place);
@@ -232,8 +282,8 @@ public final class App extends JFrame {
         heading.setForeground(Theme.TEAL);
         content.setOpaque(false);
 
-        JPanel card = new RoundPanel(new BorderLayout(0, 10), Theme.CARD, Theme.LINE, 14);
-        card.setBorder(BorderFactory.createEmptyBorder(12, 16, 14, 16));
+        JPanel card = new RoundPanel(new BorderLayout(0, 7), Theme.CARD, Theme.LINE, 14);
+        card.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
         card.add(heading, BorderLayout.NORTH);
         card.add(content, BorderLayout.CENTER);
         return card;
@@ -252,7 +302,7 @@ public final class App extends JFrame {
         private static final long serialVersionUID = 1L;
 
         Header() {
-            setPreferredSize(new Dimension(0, 56));
+            setPreferredSize(new Dimension(0, 50));
             setBackground(Theme.PAPER);
         }
 
@@ -260,10 +310,10 @@ public final class App extends JFrame {
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
             Graphics2D g2 = Theme.smooth(g);
-            Theme.logo(g2, 28, 18, 15);
+            Theme.logo(g2, 28, 15, 15);
             g2.setFont(Theme.serif(27));
             g2.setColor(Theme.INK);
-            g2.drawString("MLET", 60, 38);
+            g2.drawString("MLET", 60, 35);
             g2.setColor(Theme.LINE);
             g2.fillRect(0, getHeight() - 1, getWidth(), 1);
             g2.dispose();

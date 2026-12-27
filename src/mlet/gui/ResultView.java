@@ -13,7 +13,7 @@ import mlet.tracker.ExperimentText;
 import mlet.tracker.Metrics;
 
 /**
- * Shows the scores and the confusion matrix of the newest experiment.
+ * Shows the scores, the details and the confusion matrix of one experiment.
  */
 final class ResultView extends JPanel {
     private static final long serialVersionUID = 1L;
@@ -47,14 +47,20 @@ final class ResultView extends JPanel {
 
     private void drawExperiment(Graphics2D g2, Experiment shown) {
         Metrics metrics = shown.getMetrics();
-        text(g2, metrics.getCorrectCount() + " of " + metrics.getTotalCount() + " correct",
+        text(g2, metrics.hasConfusionMatrix()
+                        ? metrics.getCorrectCount() + " of " + metrics.getTotalCount() + " correct"
+                        : "Accuracy " + ExperimentText.metric(metrics.getAccuracy()),
                 Theme.serif(40), Theme.PAPER, PAD, 46);
 
         String parameters = ExperimentText.parameters(shown);
         text(g2, "Experiment " + shown.getId() + ": " + shown.getDatasetName() + ", "
                         + shown.getModelName() + (parameters.isEmpty() ? "" : ", " + parameters)
                         + ", split " + shown.getSplitRatio() + ", seed " + shown.getSeed(),
-                Theme.sans(Font.PLAIN, 15), Theme.STAGE_MUTED, PAD, 76);
+                Theme.sans(Font.PLAIN, 15), Theme.PAPER, PAD, 76);
+        text(g2, ExperimentText.dateTime(shown) + ", trained in "
+                        + ExperimentText.trainingTime(shown)
+                        + (shown.getNotes().isEmpty() ? "" : ". Notes: " + shown.getNotes()),
+                Theme.sans(Font.PLAIN, 14), Theme.STAGE_MUTED, PAD, 98);
 
         String[] names = {"Accuracy", "Precision", "Recall", "F1-score"};
         double[] values = {metrics.getAccuracy(), metrics.getPrecision(),
@@ -62,12 +68,14 @@ final class ResultView extends JPanel {
         int step = Math.min(150, (getWidth() - 2 * PAD) / names.length);
         for (int i = 0; i < names.length; i++) {
             int x = PAD + i * step;
-            text(g2, names[i], Theme.sans(Font.PLAIN, 13), Theme.STAGE_MUTED, x, 114);
+            text(g2, names[i], Theme.sans(Font.PLAIN, 13), Theme.STAGE_MUTED, x, 132);
             text(g2, ExperimentText.metric(values[i]),
-                    Theme.sans(Font.BOLD, 24), Theme.PAPER, x, 142);
+                    Theme.sans(Font.BOLD, 24), Theme.PAPER, x, 160);
         }
 
-        drawMatrix(g2, metrics.getLabels(), metrics.getConfusionMatrix(), 172);
+        if (metrics.hasConfusionMatrix()) {
+            drawMatrix(g2, metrics.getLabels(), metrics.getConfusionMatrix(), 188);
+        }
     }
 
     /** Draws the matrix as cells. Without counts it draws empty cells. */

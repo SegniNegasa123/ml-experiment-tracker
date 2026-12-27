@@ -21,7 +21,7 @@ final class KeyButton extends JToggleButton {
     KeyButton(String title, String detail) {
         super(title);
         this.detail = detail;
-        setPreferredSize(new Dimension(130, 54));
+        setPreferredSize(new Dimension(130, 52));
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);

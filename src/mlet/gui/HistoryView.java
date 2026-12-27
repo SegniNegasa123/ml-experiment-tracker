@@ -10,10 +10,13 @@ import java.awt.Frame;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -22,9 +25,12 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.RowFilter;
 import javax.swing.RowSorter;
 import javax.swing.SortOrder;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -37,8 +43,8 @@ import mlet.tracker.ExperimentText;
 import mlet.tracker.Metrics;
 
 /**
- * Lists all saved experiments. Clicking two of them compares them, and clicking a
- * column title sorts by it.
+ * Lists all saved experiments. Clicking two of them compares them, a double-click opens
+ * one, clicking a column title sorts, and the search field filters.
  */
 final class HistoryView extends JPanel {
     private static final long serialVersionUID = 1L;
@@ -48,11 +54,19 @@ final class HistoryView extends JPanel {
     private final JLabel message = new JLabel();
     private final PillButton export =
             new PillButton("Export", Theme.PAPER, Theme.INK, 12);
+    private final HintField search = new HintField("Search model, dataset or notes",
+            Theme.STAGE_DARK, Theme.STAGE_DARK, Theme.PAPER, Theme.STAGE_MUTED);
+    private final transient BestFirstSorter sorter = new BestFirstSorter(model);
 
-    HistoryView() {
+    /**
+     * Creates the list.
+     *
+     * @param open called with the experiment that the user double-clicks
+     */
+    HistoryView(Consumer<Experiment> open) {
         super(new BorderLayout(0, 14));
         setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(20, 30, 24, 30));
+        setBorder(BorderFactory.createEmptyBorder(8, 30, 24, 30));
 
         styleTable();
         JScrollPane scroll = new JScrollPane(table);
@@ -73,9 +87,51 @@ final class HistoryView extends JPanel {
         bottom.add(message, BorderLayout.CENTER);
         bottom.add(export, BorderLayout.EAST);
 
+        add(search, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
         table.getSelectionModel().addListSelectionListener(e -> updateMessage());
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = table.rowAtPoint(e.getPoint());
+                if (e.getClickCount() == 2 && row >= 0) {
+                    open.accept(model.get(table.convertRowIndexToModel(row)));
+                }
+            }
+        });
+        search.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                filter();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                filter();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                filter();
+            }
+        });
+        updateMessage();
+    }
+
+    /** Shows only the experiments that contain the searched text. */
+    private void filter() {
+        String wanted = search.getText().trim().toLowerCase();
+        table.clearSelection();
+        sorter.setRowFilter(new RowFilter<ExperimentTable, Integer>() {
+            @Override
+            public boolean include(Entry<? extends ExperimentTable, ? extends Integer> entry) {
+                Experiment experiment = model.get(entry.getIdentifier());
+                String text = experiment.getDatasetName() + " " + experiment.getModelName()
+                        + " " + ExperimentText.parameters(experiment) + " " + experiment.getNotes();
+                return text.toLowerCase().contains(wanted);
+            }
+        });
         updateMessage();
     }
 
@@ -90,12 +146,16 @@ final class HistoryView extends JPanel {
         export.setEnabled(model.getRowCount() > 0);
         if (model.getRowCount() == 0) {
             message.setText("No experiments yet.");
+        } else if (table.getRowCount() == 0) {
+            message.setText("No matching experiments.");
         } else if (rows.length == 2) {
             Experiment first = model.get(table.convertRowIndexToModel(rows[0]));
             Experiment second = model.get(table.convertRowIndexToModel(rows[1]));
             message.setText(ExperimentText.better(first, second));
+        } else if (rows.length == 1) {
+            message.setText("Click another to compare, or double-click to open.");
         } else {
-            message.setText(model.getRowCount() == 1 ? "" : "Click two experiments to compare.");
+            message.setText("Click two experiments to compare.");
         }
     }
 
@@ -133,9 +193,9 @@ final class HistoryView extends JPanel {
         table.setIntercellSpacing(new Dimension(0, 1));
         table.setFillsViewportHeight(true);
         table.setDefaultRenderer(Object.class, new Cell());
-        table.setRowSorter(new BestFirstSorter(model));
+        table.setRowSorter(sorter);
 
-        int[] widths = {44, 66, 112, 52, 56, 80, 84, 84};
+        int[] widths = {36, 68, 102, 44, 48, 74, 82, 80, 70, 78};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -149,9 +209,11 @@ final class HistoryView extends JPanel {
     private static final class ExperimentTable extends AbstractTableModel {
         private static final long serialVersionUID = 1L;
         private static final String[] TITLES = {"No.", "Dataset", "Model", "Split", "Seed",
-            "Correct", "Accuracy", "F1-score"};
+            "Correct", "Accuracy", "Precision", "Recall", "F1-score"};
+        private static final int CORRECT = 5;
         private static final int ACCURACY = 6;
-        private static final int F1 = 7;
+        private static final int PRECISION = 7;
+        private static final int RECALL = 8;
 
         private transient List<Experiment> experiments = new ArrayList<>();
 
@@ -179,6 +241,11 @@ final class HistoryView extends JPanel {
             return TITLES[column];
         }
 
+        /** Says if a column holds a score. The scores are the last columns. */
+        static boolean isScore(int column) {
+            return column >= ACCURACY;
+        }
+
         @Override
         public Object getValueAt(int row, int column) {
             Experiment experiment = experiments.get(row);
@@ -196,11 +263,15 @@ final class HistoryView extends JPanel {
                     return experiment.getSplitRatio();
                 case 4:
                     return experiment.getSeed();
-                case 5:
+                case CORRECT:
                     return metrics.hasConfusionMatrix()
                             ? metrics.getCorrectCount() + " of " + metrics.getTotalCount() : "n/a";
                 case ACCURACY:
                     return metrics.getAccuracy();
+                case PRECISION:
+                    return metrics.getPrecision();
+                case RECALL:
+                    return metrics.getRecall();
                 default:
                     return metrics.getF1();
             }
@@ -232,11 +303,13 @@ final class HistoryView extends JPanel {
 
         BestFirstSorter(ExperimentTable model) {
             super(model);
-            for (int column : new int[] {0, 3, 4, ExperimentTable.ACCURACY, ExperimentTable.F1}) {
-                setComparator(column, (Object a, Object b) ->
-                        Double.compare(sortValue(a), sortValue(b)));
+            for (int column = 0; column < model.getColumnCount(); column++) {
+                if (column == 0 || column == 3 || column == 4 || ExperimentTable.isScore(column)) {
+                    setComparator(column, (Object a, Object b) ->
+                            Double.compare(sortValue(a), sortValue(b)));
+                }
             }
-            setSortable(5, false);
+            setSortable(ExperimentTable.CORRECT, false);
         }
 
         /** Missing scores count as lowest, so they never appear as the best. */
@@ -247,10 +320,9 @@ final class HistoryView extends JPanel {
 
         @Override
         public void toggleSortOrder(int column) {
-            boolean score = column == ExperimentTable.ACCURACY || column == ExperimentTable.F1;
             boolean alreadySorted = !getSortKeys().isEmpty()
                     && getSortKeys().get(0).getColumn() == column;
-            if (score && !alreadySorted) {
+            if (ExperimentTable.isScore(column) && !alreadySorted) {
                 setSortKeys(List.of(new RowSorter.SortKey(column, SortOrder.DESCENDING)));
             } else {
                 super.toggleSortOrder(column);
@@ -265,13 +337,11 @@ final class HistoryView extends JPanel {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean selected, boolean focused, int row, int column) {
-            int modelColumn = table.convertColumnIndexToModel(column);
-            boolean score = modelColumn == ExperimentTable.ACCURACY
-                    || modelColumn == ExperimentTable.F1;
+            boolean score = ExperimentTable.isScore(table.convertColumnIndexToModel(column));
             super.getTableCellRendererComponent(table,
                     score ? ExperimentText.metric((Double) value) : value,
                     selected, false, row, column);
-            setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 6));
+            setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 4));
             return this;
         }
     }
@@ -291,7 +361,7 @@ final class HistoryView extends JPanel {
             setBackground(Theme.STAGE);
             setForeground(sorted ? Theme.BRASS : Theme.STAGE_MUTED);
             setFont(Theme.sans(Font.BOLD, 13));
-            setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 6));
+            setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 4));
             return this;
         }
     }
