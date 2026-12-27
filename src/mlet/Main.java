@@ -5,13 +5,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Scanner;
 import java.util.TreeMap;
 
 import mlet.data.CsvLoader;
 import mlet.data.Dataset;
 import mlet.exception.DatasetException;
+import mlet.exception.ExperimentNotFoundException;
+import mlet.exception.InvalidSettingException;
 import mlet.model.KNNModel;
 import mlet.model.Model;
 import mlet.model.NaiveBayesModel;
@@ -104,7 +105,8 @@ public class Main {
                         System.out.println("Invalid option.");
                 }
 
-            } catch (IOException | IllegalArgumentException | DatasetException e) {
+            } catch (IOException | IllegalArgumentException | DatasetException
+                    | ExperimentNotFoundException | InvalidSettingException e) {
                 System.out.println("Operation failed: " + e.getMessage());
             }
         }
@@ -130,7 +132,8 @@ public class Main {
     /**
      * Runs a new experiment.
      */
-    private static void runExperiment() throws IOException, DatasetException {
+    private static void runExperiment()
+            throws IOException, DatasetException, InvalidSettingException {
 
         System.out.println("\n--- Run Experiment ---");
 
@@ -168,7 +171,8 @@ public class Main {
     /**
      * Lets the user select a CSV dataset and prints its summary.
      */
-    private static Dataset chooseDataset() throws DatasetException {
+    private static Dataset chooseDataset()
+            throws DatasetException, InvalidSettingException {
 
         System.out.println("\nAvailable datasets:");
         System.out.println("1. Iris (data/iris.csv)");
@@ -183,7 +187,7 @@ public class Main {
             return loadDatasetWithSummary("data/wine.csv");
         }
 
-        throw new IllegalArgumentException(
+        throw new InvalidSettingException(
                 "Invalid dataset selection.");
     }
 
@@ -210,7 +214,7 @@ public class Main {
     /**
      * Lets the user select a machine learning model.
      */
-    private static Model chooseModel() {
+    private static Model chooseModel() throws InvalidSettingException {
 
         System.out.println("\nAvailable models:");
         System.out.println("1. k-Nearest Neighbors");
@@ -224,7 +228,7 @@ public class Main {
                 int k = readInt("Enter k (number of neighbors): ");
 
                 if (k < 1) {
-                    throw new IllegalArgumentException(
+                    throw new InvalidSettingException(
                             "k must be at least 1.");
                 }
 
@@ -234,7 +238,7 @@ public class Main {
                 return new NaiveBayesModel();
 
             default:
-                throw new IllegalArgumentException(
+                throw new InvalidSettingException(
                         "Invalid model selection.");
         }
     }
@@ -294,7 +298,7 @@ public class Main {
     /**
      * Compares two experiments.
      */
-    private static void compareExperiments() {
+    private static void compareExperiments() throws ExperimentNotFoundException {
 
         System.out.println("\n--- Compare Experiments ---");
 
@@ -307,15 +311,7 @@ public class Main {
         int firstId = readInt("Enter first experiment ID: ");
         int secondId = readInt("Enter second experiment ID: ");
 
-        Optional<Experiment> first = tracker.findById(firstId);
-        Optional<Experiment> second = tracker.findById(secondId);
-
-        if (first.isEmpty() || second.isEmpty()) {
-            System.out.println("One or both experiments were not found.");
-            return;
-        }
-
-        displayComparison(first.get(), second.get());
+        displayComparison(tracker.getById(firstId), tracker.getById(secondId));
     }
 
     /**

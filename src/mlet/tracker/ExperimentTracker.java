@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Random;
 
 import mlet.data.Dataset;
+import mlet.exception.ExperimentNotFoundException;
 import mlet.model.Model;
 import mlet.storage.ExperimentStorage;
 
@@ -195,6 +196,25 @@ public class ExperimentTracker {
         return experiments.stream()
                 .filter(experiment -> experiment.getId() == id)
                 .findFirst();
+    }
+
+    /**
+     * Returns the experiment with the given ID.
+     *
+     * @param id experiment ID
+     * @return the matching experiment
+     * @throws ExperimentNotFoundException if no experiment has this ID
+     */
+    public Experiment getById(int id) throws ExperimentNotFoundException {
+
+        Optional<Experiment> experiment = findById(id);
+
+        if (experiment.isEmpty()) {
+            throw new ExperimentNotFoundException(
+                    "Experiment #" + id + " was not found.");
+        }
+
+        return experiment.get();
     }
 
     /**

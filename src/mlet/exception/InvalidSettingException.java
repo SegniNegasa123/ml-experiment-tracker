@@ -5,6 +5,7 @@ package mlet.exception;
  * contains an invalid value.
  */
 public class InvalidSettingException extends Exception {
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates an InvalidSettingException with a message.

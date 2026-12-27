@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import mlet.exception.DatasetException;
+import mlet.exception.DatasetFormatException;
 
 /**
  * Loads {@link Dataset} instances from comma-separated value (CSV) files.
@@ -25,7 +26,8 @@ public final class CsvLoader {
      *
      * @param path path to the CSV file
      * @return the loaded dataset
-     * @throws DatasetException if the file cannot be read, is empty, or contains invalid rows
+     * @throws DatasetFormatException if the file is empty or contains invalid rows
+     * @throws DatasetException       if the file cannot be read
      */
     public static Dataset load(String path) throws DatasetException {
         if (path == null || path.isBlank()) {
@@ -55,7 +57,7 @@ public final class CsvLoader {
                 }
 
                 if (fields.length < 2) {
-                    throw new DatasetException(
+                    throw new DatasetFormatException(
                             "Line " + lineNumber + ": expected at least 2 columns "
                                     + "(features and label), but found " + fields.length + ".");
                 }
@@ -68,7 +70,7 @@ public final class CsvLoader {
                         continue;
                     }
                 } else if (fields.length != expectedColumns) {
-                    throw new DatasetException(
+                    throw new DatasetFormatException(
                             "Line " + lineNumber + ": expected " + expectedColumns
                                     + " columns, but found " + fields.length + ".");
                 }
@@ -81,7 +83,7 @@ public final class CsvLoader {
 
                 String label = fields[fields.length - 1];
                 if (label.isEmpty()) {
-                    throw new DatasetException(
+                    throw new DatasetFormatException(
                             "Line " + lineNumber + ": class label in column "
                                     + expectedColumns + " must not be empty.");
                 }
@@ -95,7 +97,8 @@ public final class CsvLoader {
         }
 
         if (featureRows.isEmpty()) {
-            throw new DatasetException("Dataset file '" + path + "' contains no data rows.");
+            throw new DatasetFormatException(
+                    "Dataset file '" + path + "' contains no data rows.");
         }
 
         double[][] featureArray = featureRows.toArray(new double[0][]);
@@ -106,20 +109,20 @@ public final class CsvLoader {
     private static double parseFeature(String value, int lineNumber, int columnNumber)
             throws DatasetException {
         if (value.isEmpty()) {
-            throw new DatasetException(
+            throw new DatasetFormatException(
                     "Line " + lineNumber + ", column " + columnNumber
                             + ": missing numeric value.");
         }
         try {
             double parsed = Double.parseDouble(value);
             if (!Double.isFinite(parsed)) {
-                throw new DatasetException(
+                throw new DatasetFormatException(
                         "Line " + lineNumber + ", column " + columnNumber
                                 + ": feature value '" + value + "' must be a finite number.");
             }
             return parsed;
         } catch (NumberFormatException e) {
-            throw new DatasetException(
+            throw new DatasetFormatException(
                     "Line " + lineNumber + ", column " + columnNumber
                             + ": invalid numeric value '" + value + "'.", e);
         }

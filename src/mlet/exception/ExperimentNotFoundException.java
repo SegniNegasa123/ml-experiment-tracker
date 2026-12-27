@@ -1,4 +1,3 @@
-
 package mlet.exception;
 
 /**
@@ -6,6 +5,7 @@ package mlet.exception;
  * cannot be found.
  */
 public class ExperimentNotFoundException extends Exception {
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates an ExperimentNotFoundException with a message.
