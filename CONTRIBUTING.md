@@ -2,13 +2,16 @@
 
 ## Workflow
 
-1. Pick an issue and assign it to yourself.
-2. Update your copy: `git checkout main` then `git pull`.
-3. Create a branch: `git checkout -b feature/short-name` (also `fix/...` or `docs/...`).
-4. Make small commits. Push your branch.
-5. Open a Pull Request into `main` and fill in the template.
-6. At least one teammate reviews it. After approval, squash and merge.
-7. Never commit directly to `main`.
+We commit directly to `main`. The team is small, so we keep the history simple.
+
+1. Before you start, update your copy: `git pull`.
+2. Make a small change that compiles and runs.
+3. Commit with a clear message (see below) and push: `git push`.
+4. If the push is rejected, run `git pull --rebase`, then push again.
+5. Never use `git push --force` on `main`.
+6. Tell the group in chat what you changed, so nobody edits the same file at the same time.
+
+Each person works on their own files where possible (see the Team table in the README), which avoids conflicts.
 
 ## Commit messages
 
@@ -32,15 +35,15 @@ Example: `feat: add CSV loader with header detection`
 - One public class per file. No wildcard imports.
 - Every public class and method has a short Javadoc comment.
 - Validate input and throw clear exceptions. Do not print stack traces to users.
-- No unused code and no commented-out code in pull requests.
+- No unused code and no commented-out code.
 
-## Review checklist
+## Check before you push
 
 - The code compiles and the CI check is green.
-- The change does what the issue asks, and nothing extra.
+- The change does what you planned, and nothing extra.
 - Names are clear and Javadoc is present.
 - You can explain every line, even if an AI assistant helped write it.
 
 ## Definition of done
 
-A task is done when it is merged into `main`, compiles, has been run by hand with real data, and its issue is closed.
+A task is done when it is pushed to `main`, compiles, and has been run by hand with real data.
