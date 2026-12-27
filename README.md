@@ -18,8 +18,11 @@ When people train machine learning models, they try many settings and usually lo
 - [x] Search by model or dataset, sort by metric, compare experiments side by side
 - [x] Persistent storage in a plain text file
 - [x] Export a summary report as CSV
+- [x] A window with a few buttons, and a console menu with the same features
 
-## Example session
+![The MLET window](docs/window.png)
+
+## Example session in the console
 
 ```text
 Choose an option: 1
@@ -58,21 +61,30 @@ git clone https://github.com/SegniNegasa123/ml-experiment-tracker.git
 cd ml-experiment-tracker
 ```
 
-Build and run (Windows PowerShell):
+**Open the window (Windows):** double-click `MLET.bat`. It builds the project and opens the app.
+
+**Open the window (macOS / Linux):**
+
+```bash
+javac -d out $(find src -name "*.java")
+java -cp out mlet.gui.App
+```
+
+**Use the console menu instead (Windows PowerShell):**
 
 ```powershell
 javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
 java -cp out mlet.Main
 ```
 
-Build and run (macOS / Linux):
+**Use the console menu instead (macOS / Linux):**
 
 ```bash
 javac -d out $(find src -name "*.java")
 java -cp out mlet.Main
 ```
 
-Run the program from the project root folder. It reads `data/iris.csv` and `data/wine.csv` by that relative path, and saves experiments to `data/experiments.txt`.
+Run both from the project root folder. They read `data/iris.csv` and `data/wine.csv` by that relative path, and share the saved experiments in `data/experiments.txt`.
 
 ## Running the tests
 
@@ -91,13 +103,15 @@ java -cp out mlet.MletTest
 ├── data/             Datasets and their sources
 ├── docs/             Architecture and design documents
 ├── src/mlet/
-│   ├── Main.java     Console menu (entry point)
+│   ├── Main.java     Console menu
+│   ├── gui/          The window (App.java is the entry point)
 │   ├── data/         Dataset and CSV loading
 │   ├── model/        Model interface and algorithms
 │   ├── tracker/      Experiment, metrics, tracker
 │   ├── storage/      Saving and loading experiments
 │   └── exception/    Custom exceptions
 ├── test/mlet/        Tests for metrics, CSV loading, storage and tracker
+├── MLET.bat          Opens the window on Windows
 ├── CONTRIBUTING.md
 └── CHANGELOG.md
 ```

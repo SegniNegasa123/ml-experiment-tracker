@@ -1,6 +1,6 @@
 # Architecture
 
-MLET follows a simple layered design: data, models, tracking, storage, and a console interface.
+MLET follows a simple layered design: data, models, tracking, storage, and two interfaces: a window and a console menu.
 
 ```mermaid
 classDiagram
@@ -27,6 +27,8 @@ classDiagram
         +load() List
     }
     class FileExperimentStorage
+    class App
+    class Main
 
     Model <|.. BaseModel
     BaseModel <|-- KNNModel
@@ -38,6 +40,8 @@ classDiagram
     ExperimentTracker "1" o-- "*" Experiment
     ExperimentTracker ..> Model
     ExperimentTracker --> ExperimentStorage
+    App --> ExperimentTracker
+    Main --> ExperimentTracker
 ```
 
 ## Data flow
@@ -86,5 +90,7 @@ precision is 0.9410.
 ## Design decisions
 
 - **No external libraries:** keeps the project easy to build and every algorithm easy to explain.
+- **Two interfaces, one core:** the window and the console menu use the same tracker, models and
+  storage, so they always give the same results.
 - **Plain text storage:** simple to inspect, debug, and demonstrate.
 - **Small datasets:** training takes a few milliseconds or less, so demos are fast and reliable.
