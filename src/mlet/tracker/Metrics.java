@@ -156,6 +156,26 @@ public class Metrics {
         return accuracy;
     }
 
+    /** @return the number of correct predictions, or 0 if there is no confusion matrix */
+    public int getCorrectCount() {
+        int correct = 0;
+        for (int i = 0; i < confusionMatrix.length; i++) {
+            correct += confusionMatrix[i][i];
+        }
+        return correct;
+    }
+
+    /** @return the number of tested samples, or 0 if there is no confusion matrix */
+    public int getTotalCount() {
+        int total = 0;
+        for (int[] row : confusionMatrix) {
+            for (int count : row) {
+                total += count;
+            }
+        }
+        return total;
+    }
+
     /** @return the macro precision, or NaN if it is not available */
     public double getPrecision() {
         return precision;

@@ -277,6 +277,10 @@ public class Main {
                 experiment.getSplitRatio(), experiment.getSeed());
         Metrics metrics = experiment.getMetrics();
         System.out.printf("  Accuracy:      %s%n", formatMetric(metrics.getAccuracy()));
+        if (metrics.hasConfusionMatrix()) {
+            System.out.printf("  Correct:       %d of %d%n",
+                    metrics.getCorrectCount(), metrics.getTotalCount());
+        }
         System.out.printf("  Precision:     %s%n", formatMetric(metrics.getPrecision()));
         System.out.printf("  Recall:        %s%n", formatMetric(metrics.getRecall()));
         System.out.printf("  F1-score:      %s%n", formatMetric(metrics.getF1()));
