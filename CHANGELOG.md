@@ -11,7 +11,7 @@
 - Saved experiments keep their confusion matrix, and old records still load.
 - Custom exceptions for bad dataset files, wrong settings and unknown experiment IDs.
 - Tests in `test/mlet/MletTest.java`.
-- A window (`mlet.gui.App`) with the same features, opened with `MLET.bat` on Windows.
+- A window (`mlet.gui.App`) to run, compare, sort and export, opened with `MLET.bat` on Windows.
 - Console menu: run, list, compare, search, sort, and export to CSV.
 
 ### Changed

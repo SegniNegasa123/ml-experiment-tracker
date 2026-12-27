@@ -18,7 +18,7 @@ When people train machine learning models, they try many settings and usually lo
 - [x] Search by model or dataset, sort by metric, compare experiments side by side
 - [x] Persistent storage in a plain text file
 - [x] Export a summary report as CSV
-- [x] A window with a few buttons, and a console menu with the same features
+- [x] A window to run, compare, sort and export experiments, and a console menu that can also search and save notes
 
 ![The MLET window](docs/window.png)
 
