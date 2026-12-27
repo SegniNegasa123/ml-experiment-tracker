@@ -467,10 +467,23 @@ public class Main {
 
         StringBuilder csv = new StringBuilder();
 
-        csv.append("ID,Timestamp,Dataset,Model,Accuracy,Precision,Recall,F1,")
+        csv.append("ID,Timestamp,Dataset,Model,Parameters,Accuracy,Precision,Recall,F1,")
                 .append("TrainingTimeMillis,SplitRatio,Seed,Notes\n");
 
         for (Experiment experiment : experiments) {
+
+            StringBuilder parameters = new StringBuilder();
+
+            for (Map.Entry<String, String> entry : experiment.getParameters().entrySet()) {
+
+                if (parameters.length() > 0) {
+                    parameters.append("; ");
+                }
+
+                parameters.append(entry.getKey())
+                        .append("=")
+                        .append(entry.getValue());
+            }
 
             csv.append(experiment.getId()).append(",")
                     .append(csvEscape(
@@ -479,6 +492,7 @@ public class Main {
                             experiment.getDatasetName())).append(",")
                     .append(csvEscape(
                             experiment.getModelName())).append(",")
+                    .append(csvEscape(parameters.toString())).append(",")
                     .append(csvMetric(experiment.getMetrics().getAccuracy())).append(",")
                     .append(csvMetric(experiment.getMetrics().getPrecision())).append(",")
                     .append(csvMetric(experiment.getMetrics().getRecall())).append(",")
