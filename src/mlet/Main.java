@@ -3,7 +3,10 @@ package mlet;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.TreeMap;
@@ -27,28 +30,44 @@ import mlet.tracker.Metrics;
  */
 public class Main {
 
+    private static final String DATA_FOLDER = "data";
+    private static final String EXPERIMENTS_FILE = DATA_FOLDER + "/experiments.txt";
+    private static final double MIN_SPLIT = 0.1;
+    private static final double MAX_SPLIT = 0.9;
+
+    /** Shows times in the time zone of the computer. */
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter
+            .ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+
     private static final Scanner INPUT = new Scanner(System.in);
 
     private static ExperimentTracker tracker;
 
+    /**
+     * Loads the saved experiments and starts the menu.
+     *
+     * @param args not used
+     */
     public static void main(String[] args) {
+
+        // Always print decimals with a dot, whatever the computer's language is.
+        Locale.setDefault(Locale.ROOT);
 
         System.out.println("=== ML Experiment Tracker (MLET) ===");
 
         try {
             ExperimentStorage storage =
-                    new FileExperimentStorage("data/experiments.txt");
+                    new FileExperimentStorage(EXPERIMENTS_FILE);
 
             tracker = new ExperimentTracker(storage);
 
-            System.out.println("Experiment tracker initialized.");
+            System.out.println("Saved experiments loaded: " + tracker.getAll().size());
 
             runMenu();
 
         } catch (IOException e) {
-            System.out.println(
-                    "Could not initialize experiment storage: "
-                            + e.getMessage());
+            System.out.println("Could not read the saved experiments: " + e.getMessage());
+            System.out.println("Fix or delete " + EXPERIMENTS_FILE + ", then start again.");
         } catch (IllegalStateException e) {
             System.out.println();
             System.out.println(e.getMessage());
@@ -144,9 +163,10 @@ public class Main {
         double splitRatio = readDouble(
                 "Enter training split ratio (0.1 - 0.9): ");
 
-        while (splitRatio <= 0.0 || splitRatio >= 1.0) {
-            System.out.println("Ratio must be between 0 and 1.");
-            splitRatio = readDouble("Enter training split ratio: ");
+        // Written with "!" so that NaN (not a number) is rejected too.
+        while (!(splitRatio >= MIN_SPLIT && splitRatio <= MAX_SPLIT)) {
+            System.out.println("The ratio must be from 0.1 to 0.9.");
+            splitRatio = readDouble("Enter training split ratio (0.1 - 0.9): ");
         }
 
         long seed = readLong("Enter random seed: ");
@@ -269,11 +289,12 @@ public class Main {
 
         System.out.println();
         System.out.printf("Experiment #%d  (%s)%n",
-                experiment.getId(), experiment.getTimestamp());
+                experiment.getId(), DATE_TIME.format(experiment.getTimestamp()));
         System.out.printf("  Dataset:       %s%n", experiment.getDatasetName());
-        System.out.printf("  Model:         %s %s%n",
-                experiment.getModelName(), experiment.getParameters());
-        System.out.printf("  Split / seed:  %.2f / %d%n",
+        String parameters = formatParameters(experiment);
+        System.out.printf("  Model:         %s%s%n", experiment.getModelName(),
+                parameters.isEmpty() ? "" : " (" + parameters + ")");
+        System.out.printf("  Split / seed:  %s / %d%n",
                 experiment.getSplitRatio(), experiment.getSeed());
         Metrics metrics = experiment.getMetrics();
         System.out.printf("  Accuracy:      %s%n", formatMetric(metrics.getAccuracy()));
@@ -284,8 +305,7 @@ public class Main {
         System.out.printf("  Precision:     %s%n", formatMetric(metrics.getPrecision()));
         System.out.printf("  Recall:        %s%n", formatMetric(metrics.getRecall()));
         System.out.printf("  F1-score:      %s%n", formatMetric(metrics.getF1()));
-        System.out.printf("  Training time: %d ms%n",
-                experiment.getTrainingTimeMillis());
+        System.out.printf("  Training time: %s%n", formatTime(experiment));
 
         if (!experiment.getNotes().isEmpty()) {
             System.out.printf("  Notes:         %s%n", experiment.getNotes());
@@ -300,9 +320,39 @@ public class Main {
     }
 
     /**
+     * Writes the model settings as text, for example "k=5", or "" if there are none.
+     */
+    private static String formatParameters(Experiment experiment) {
+
+        StringBuilder parameters = new StringBuilder();
+
+        for (Map.Entry<String, String> entry : experiment.getParameters().entrySet()) {
+
+            if (parameters.length() > 0) {
+                parameters.append("; ");
+            }
+
+            parameters.append(entry.getKey())
+                    .append("=")
+                    .append(entry.getValue());
+        }
+
+        return parameters.toString();
+    }
+
+    /**
+     * Formats the training time. Small datasets often train in less than one millisecond.
+     */
+    private static String formatTime(Experiment experiment) {
+        long millis = experiment.getTrainingTimeMillis();
+        return millis == 0 ? "less than 1 ms" : millis + " ms";
+    }
+
+    /**
      * Compares two experiments.
      */
-    private static void compareExperiments() throws ExperimentNotFoundException {
+    private static void compareExperiments()
+            throws ExperimentNotFoundException, InvalidSettingException {
 
         System.out.println("\n--- Compare Experiments ---");
 
@@ -314,6 +364,10 @@ public class Main {
 
         int firstId = readInt("Enter first experiment ID: ");
         int secondId = readInt("Enter second experiment ID: ");
+
+        if (firstId == secondId) {
+            throw new InvalidSettingException("Choose two different experiments.");
+        }
 
         displayComparison(tracker.getById(firstId), tracker.getById(secondId));
     }
@@ -331,11 +385,14 @@ public class Main {
                 "Experiment " + second.getId());
         System.out.printf("%-20s %-22s %-22s%n", "Model",
                 first.getModelName(), second.getModelName());
+        String firstParameters = formatParameters(first);
+        String secondParameters = formatParameters(second);
         System.out.printf("%-20s %-22s %-22s%n", "Parameters",
-                first.getParameters(), second.getParameters());
+                firstParameters.isEmpty() ? "none" : firstParameters,
+                secondParameters.isEmpty() ? "none" : secondParameters);
         System.out.printf("%-20s %-22s %-22s%n", "Dataset",
                 first.getDatasetName(), second.getDatasetName());
-        System.out.printf("%-20s %-22.2f %-22.2f%n", "Split ratio",
+        System.out.printf("%-20s %-22s %-22s%n", "Split ratio",
                 first.getSplitRatio(), second.getSplitRatio());
         System.out.printf("%-20s %-22d %-22d%n", "Seed",
                 first.getSeed(), second.getSeed());
@@ -349,9 +406,8 @@ public class Main {
                 formatMetric(a.getRecall()), formatMetric(b.getRecall()));
         System.out.printf("%-20s %-22s %-22s%n", "F1-score (macro)",
                 formatMetric(a.getF1()), formatMetric(b.getF1()));
-        System.out.printf("%-20s %-22d %-22d%n", "Training time (ms)",
-                first.getTrainingTimeMillis(),
-                second.getTrainingTimeMillis());
+        System.out.printf("%-20s %-22s %-22s%n", "Training time",
+                formatTime(first), formatTime(second));
 
         System.out.println();
         System.out.println(describeBetter(first, second));
@@ -397,23 +453,14 @@ public class Main {
             return;
         }
 
-        String name = readLine("Enter search name: ");
-
         List<Experiment> results;
 
-        switch (choice) {
-
-            case 1:
-                results = tracker.searchByModel(name);
-                break;
-
-            case 2:
-                results = tracker.searchByDataset(name);
-                break;
-
-            default:
-                System.out.println("Invalid search option.");
-                return;
+        if (choice == 1) {
+            results = tracker.searchByModel(
+                    readLine("Enter model name (k-NN or Naive Bayes): "));
+        } else {
+            results = tracker.searchByDataset(
+                    readLine("Enter dataset name (iris or wine): "));
         }
 
         if (results.isEmpty()) {
@@ -432,9 +479,15 @@ public class Main {
     private static void sortExperiments() {
 
         System.out.println("\n--- Sort Experiments ---");
-        System.out.println("1. Accuracy");
-        System.out.println("2. Training time");
-        System.out.println("3. Timestamp");
+
+        if (tracker.getAll().isEmpty()) {
+            System.out.println("No experiments found.");
+            return;
+        }
+
+        System.out.println("1. Accuracy (highest first)");
+        System.out.println("2. Training time (fastest first)");
+        System.out.println("3. Date (newest first)");
         System.out.println("4. ID");
 
         int choice = readInt("Choose sorting method: ");
@@ -476,7 +529,7 @@ public class Main {
     /**
      * Exports experiments to a CSV file.
      */
-    private static void exportCSV() throws IOException {
+    private static void exportCSV() throws IOException, InvalidSettingException {
 
         System.out.println("\n--- Export Experiments ---");
 
@@ -492,6 +545,16 @@ public class Main {
 
         if (fileName.isEmpty()) {
             fileName = "experiments.csv";
+        } else if (!fileName.toLowerCase().endsWith(".csv")) {
+            fileName = fileName + ".csv";
+        }
+
+        Path path = Path.of(fileName).toAbsolutePath().normalize();
+
+        // The data folder holds the datasets, and an export there could overwrite them.
+        if (path.startsWith(Path.of(DATA_FOLDER).toAbsolutePath().normalize())) {
+            throw new InvalidSettingException(
+                    "Choose a file outside the " + DATA_FOLDER + " folder.");
         }
 
         StringBuilder csv = new StringBuilder();
@@ -501,19 +564,6 @@ public class Main {
 
         for (Experiment experiment : experiments) {
 
-            StringBuilder parameters = new StringBuilder();
-
-            for (Map.Entry<String, String> entry : experiment.getParameters().entrySet()) {
-
-                if (parameters.length() > 0) {
-                    parameters.append("; ");
-                }
-
-                parameters.append(entry.getKey())
-                        .append("=")
-                        .append(entry.getValue());
-            }
-
             csv.append(experiment.getId()).append(",")
                     .append(csvEscape(
                             experiment.getTimestamp().toString())).append(",")
@@ -521,7 +571,7 @@ public class Main {
                             experiment.getDatasetName())).append(",")
                     .append(csvEscape(
                             experiment.getModelName())).append(",")
-                    .append(csvEscape(parameters.toString())).append(",")
+                    .append(csvEscape(formatParameters(experiment))).append(",")
                     .append(csvMetric(experiment.getMetrics().getAccuracy())).append(",")
                     .append(csvMetric(experiment.getMetrics().getPrecision())).append(",")
                     .append(csvMetric(experiment.getMetrics().getRecall())).append(",")
@@ -533,17 +583,16 @@ public class Main {
                     .append("\n");
         }
 
-        Path path = Path.of(fileName);
-
-        if (path.getParent() != null) {
+        try {
             Files.createDirectories(path.getParent());
+            Files.writeString(path, csv.toString());
+        } catch (IOException e) {
+            throw new IOException("Could not write " + path
+                    + ". Close the file if it is open, or choose another name.", e);
         }
 
-        Files.writeString(path, csv.toString());
-
-        System.out.println(
-                "Successfully exported " + experiments.size()
-                        + " experiments to " + path.toAbsolutePath());
+        System.out.println("Exported " + experiments.size()
+                + (experiments.size() == 1 ? " experiment to " : " experiments to ") + path);
     }
 
     /**
