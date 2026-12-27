@@ -19,6 +19,7 @@ import mlet.storage.ExperimentStorage;
 import mlet.storage.FileExperimentStorage;
 import mlet.tracker.Experiment;
 import mlet.tracker.ExperimentTracker;
+import mlet.tracker.Metrics;
 
 /**
  * Entry point of the ML Experiment Tracker application.
@@ -160,6 +161,8 @@ public class Main {
 
         System.out.println("\nExperiment completed successfully!");
         printExperiment(experiment);
+        System.out.println();
+        System.out.println(experiment.getMetrics().formatConfusionMatrix());
     }
 
     /**
@@ -268,14 +271,24 @@ public class Main {
                 experiment.getModelName(), experiment.getParameters());
         System.out.printf("  Split / seed:  %.2f / %d%n",
                 experiment.getSplitRatio(), experiment.getSeed());
-        System.out.printf("  Accuracy:      %.4f%n",
-                experiment.getMetrics().getAccuracy());
+        Metrics metrics = experiment.getMetrics();
+        System.out.printf("  Accuracy:      %s%n", formatMetric(metrics.getAccuracy()));
+        System.out.printf("  Precision:     %s%n", formatMetric(metrics.getPrecision()));
+        System.out.printf("  Recall:        %s%n", formatMetric(metrics.getRecall()));
+        System.out.printf("  F1-score:      %s%n", formatMetric(metrics.getF1()));
         System.out.printf("  Training time: %d ms%n",
                 experiment.getTrainingTimeMillis());
 
         if (!experiment.getNotes().isEmpty()) {
             System.out.printf("  Notes:         %s%n", experiment.getNotes());
         }
+    }
+
+    /**
+     * Formats a metric with four decimals, or "n/a" for old records without it.
+     */
+    private static String formatMetric(double value) {
+        return Double.isNaN(value) ? "n/a" : String.format("%.4f", value);
     }
 
     /**
@@ -326,9 +339,16 @@ public class Main {
                 first.getSplitRatio(), second.getSplitRatio());
         System.out.printf("%-20s %-22d %-22d%n", "Seed",
                 first.getSeed(), second.getSeed());
-        System.out.printf("%-20s %-22.4f %-22.4f%n", "Accuracy",
-                first.getMetrics().getAccuracy(),
-                second.getMetrics().getAccuracy());
+        Metrics a = first.getMetrics();
+        Metrics b = second.getMetrics();
+        System.out.printf("%-20s %-22s %-22s%n", "Accuracy",
+                formatMetric(a.getAccuracy()), formatMetric(b.getAccuracy()));
+        System.out.printf("%-20s %-22s %-22s%n", "Precision (macro)",
+                formatMetric(a.getPrecision()), formatMetric(b.getPrecision()));
+        System.out.printf("%-20s %-22s %-22s%n", "Recall (macro)",
+                formatMetric(a.getRecall()), formatMetric(b.getRecall()));
+        System.out.printf("%-20s %-22s %-22s%n", "F1-score (macro)",
+                formatMetric(a.getF1()), formatMetric(b.getF1()));
         System.out.printf("%-20s %-22d %-22d%n", "Training time (ms)",
                 first.getTrainingTimeMillis(),
                 second.getTrainingTimeMillis());
@@ -451,7 +471,7 @@ public class Main {
 
         StringBuilder csv = new StringBuilder();
 
-        csv.append("ID,Timestamp,Dataset,Model,Accuracy,")
+        csv.append("ID,Timestamp,Dataset,Model,Accuracy,Precision,Recall,F1,")
                 .append("TrainingTimeMillis,SplitRatio,Seed,Notes\n");
 
         for (Experiment experiment : experiments) {
@@ -463,7 +483,10 @@ public class Main {
                             experiment.getDatasetName())).append(",")
                     .append(csvEscape(
                             experiment.getModelName())).append(",")
-                    .append(experiment.getMetrics().getAccuracy()).append(",")
+                    .append(csvMetric(experiment.getMetrics().getAccuracy())).append(",")
+                    .append(csvMetric(experiment.getMetrics().getPrecision())).append(",")
+                    .append(csvMetric(experiment.getMetrics().getRecall())).append(",")
+                    .append(csvMetric(experiment.getMetrics().getF1())).append(",")
                     .append(experiment.getTrainingTimeMillis()).append(",")
                     .append(experiment.getSplitRatio()).append(",")
                     .append(experiment.getSeed()).append(",")
@@ -482,6 +505,13 @@ public class Main {
         System.out.println(
                 "Successfully exported " + experiments.size()
                         + " experiments to " + path.toAbsolutePath());
+    }
+
+    /**
+     * Writes a metric for CSV, leaving the cell empty when it is not available.
+     */
+    private static String csvMetric(double value) {
+        return Double.isNaN(value) ? "" : String.valueOf(value);
     }
 
     /**

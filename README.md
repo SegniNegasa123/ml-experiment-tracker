@@ -15,8 +15,7 @@ When people train machine learning models, they try many settings and usually lo
 - [x] Load datasets from CSV files (Iris, Wine)
 - [x] Train and evaluate models: k-Nearest Neighbors, Gaussian Naive Bayes
 - [x] Record each experiment: model, parameters, data split, metrics, training time, notes
-- [x] Metrics: accuracy
-- [ ] Metrics: macro precision, recall, F1-score, confusion matrix (in progress)
+- [x] Metrics: accuracy, macro precision, recall, F1-score, confusion matrix
 - [x] Search by model or dataset, sort by metric, compare experiments side by side
 - [x] Persistent storage in plain text files
 - [x] Export a summary report as CSV
