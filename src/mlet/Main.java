@@ -353,7 +353,32 @@ public class Main {
                 first.getTrainingTimeMillis(),
                 second.getTrainingTimeMillis());
 
+        System.out.println();
+        System.out.println(describeBetter(first, second));
         System.out.println("================================");
+    }
+
+    /**
+     * Says which experiment has the higher F1-score.
+     */
+    private static String describeBetter(Experiment first, Experiment second) {
+
+        if (!first.getDatasetName().equals(second.getDatasetName())) {
+            return "Better F1-score: not compared, the datasets are different";
+        }
+
+        double firstF1 = first.getMetrics().getF1();
+        double secondF1 = second.getMetrics().getF1();
+
+        if (Double.isNaN(firstF1) || Double.isNaN(secondF1)) {
+            return "Better F1-score: not available for old experiments";
+        }
+        if (Math.abs(firstF1 - secondF1) < 1e-9) {
+            return "Better F1-score: tie";
+        }
+
+        int betterId = firstF1 > secondF1 ? first.getId() : second.getId();
+        return "Better F1-score: Experiment " + betterId;
     }
 
     /**
