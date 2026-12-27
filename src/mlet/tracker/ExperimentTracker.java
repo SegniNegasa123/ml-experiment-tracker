@@ -7,7 +7,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 
 import mlet.data.Dataset;
 import mlet.exception.ExperimentNotFoundException;
@@ -89,43 +88,10 @@ public class ExperimentTracker {
                     "Dataset must contain at least two samples.");
         }
 
-        // Get dataset contents.
-        double[][] features = dataset.getFeatures();
-        String[] labels = dataset.getLabels();
-
-        // Create and shuffle sample indices.
-        List<Integer> indices = new ArrayList<>();
-
-        for (int i = 0; i < dataset.size(); i++) {
-            indices.add(i);
-        }
-
-        Collections.shuffle(indices, new Random(seed));
-
-        // Determine training and testing sizes.
-        int trainSize = (int) Math.round(
-                dataset.size() * splitRatio);
-
-        trainSize = Math.max(
-                1, Math.min(trainSize, dataset.size() - 1));
-
-        int testSize = dataset.size() - trainSize;
-
-        // Create training data.
-        double[][] trainFeatures = new double[trainSize][];
-        String[] trainLabels = new String[trainSize];
-
-        for (int i = 0; i < trainSize; i++) {
-            int index = indices.get(i);
-
-            trainFeatures[i] = features[index];
-            trainLabels[i] = labels[index];
-        }
-
-        Dataset trainData = new Dataset(
-                dataset.getName(),
-                trainFeatures,
-                trainLabels);
+        // Shuffle with the seed, then divide into training and test data.
+        Dataset.Split split = dataset.split(splitRatio, seed);
+        Dataset trainData = split.getTrain();
+        Dataset testData = split.getTest();
 
         // Train the model and measure training time.
         long startTime = System.nanoTime();
@@ -138,15 +104,12 @@ public class ExperimentTracker {
                 (endTime - startTime) / 1_000_000;
 
         // Predict test samples.
-        String[] actual = new String[testSize];
-        String[] predicted = new String[testSize];
+        double[][] testFeatures = testData.getFeatures();
+        String[] actual = testData.getLabels();
+        String[] predicted = new String[actual.length];
 
-        for (int i = 0; i < testSize; i++) {
-
-            int index = indices.get(trainSize + i);
-
-            actual[i] = labels[index];
-            predicted[i] = model.predict(features[index]);
+        for (int i = 0; i < actual.length; i++) {
+            predicted[i] = model.predict(testFeatures[i]);
         }
 
         // Calculate performance metrics.
@@ -299,9 +262,8 @@ public class ExperimentTracker {
                 break;
 
             case "timestamp":
-                sorted.sort(
-                        Comparator.comparing(
-                                Experiment::getTimestamp).reversed());
+                // Experiment is Comparable by time, so reverse order puts the newest first.
+                sorted.sort(Comparator.reverseOrder());
                 break;
 
             case "id":
