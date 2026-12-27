@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -17,11 +18,23 @@ import mlet.tracker.Metrics;
 
 /**
  * Saves and loads experiment records using a plain-text file.
+ *
+ * <p>Each line is one experiment with tab-separated fields. New records have 12 fields.
+ * Old records have 10 fields because they only stored the accuracy, and they still load.
  */
 public class FileExperimentStorage implements ExperimentStorage {
 
+    private static final int OLD_FIELD_COUNT = 10;
+    private static final int FIELD_COUNT = 12;
+
     private final Path filePath;
 
+    /**
+     * Creates a storage that uses the given file.
+     *
+     * @param fileName path of the file to save to and load from
+     * @throws IllegalArgumentException if the file name is null or blank
+     */
     public FileExperimentStorage(String fileName) {
         if (fileName == null || fileName.isBlank()) {
             throw new IllegalArgumentException(
@@ -87,6 +100,12 @@ public class FileExperimentStorage implements ExperimentStorage {
                     String.valueOf(experiment.getTrainingTimeMillis()),
                     encode(experiment.getNotes()));
 
+            Metrics metrics = experiment.getMetrics();
+            if (metrics.hasConfusionMatrix()) {
+                line = line + "\t" + writeLabels(metrics.getLabels())
+                        + "\t" + writeMatrix(metrics.getConfusionMatrix());
+            }
+
             lines.add(line);
         }
 
@@ -96,7 +115,55 @@ public class FileExperimentStorage implements ExperimentStorage {
             Files.createDirectories(parent);
         }
 
-        Files.write(filePath, lines, StandardCharsets.UTF_8);
+        // Write to a temporary file first, so a crash cannot damage the saved experiments.
+        Path temporary = Path.of(filePath + ".tmp");
+        Files.write(temporary, lines, StandardCharsets.UTF_8);
+        Files.move(temporary, filePath, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Joins the encoded class names with commas. */
+    private String writeLabels(String[] labels) {
+        List<String> encoded = new ArrayList<>();
+        for (String label : labels) {
+            encoded.add(encode(label));
+        }
+        return String.join(",", encoded);
+    }
+
+    /** Writes the matrix as text, for example "7,0,0;0,9,1;0,1,12". */
+    private String writeMatrix(int[][] matrix) {
+        List<String> rows = new ArrayList<>();
+        for (int[] row : matrix) {
+            List<String> counts = new ArrayList<>();
+            for (int count : row) {
+                counts.add(String.valueOf(count));
+            }
+            rows.add(String.join(",", counts));
+        }
+        return String.join(";", rows);
+    }
+
+    /** Rebuilds the metrics from the fields of one saved line. */
+    private Metrics readMetrics(String[] fields) {
+        if (fields.length == OLD_FIELD_COUNT) {
+            return Metrics.fromAccuracy(Double.parseDouble(fields[7]));
+        }
+
+        String[] labels = fields[10].split(",");
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = decode(labels[i]);
+        }
+
+        String[] rows = fields[11].split(";");
+        int[][] matrix = new int[rows.length][];
+        for (int i = 0; i < rows.length; i++) {
+            String[] counts = rows[i].split(",");
+            matrix[i] = new int[counts.length];
+            for (int j = 0; j < counts.length; j++) {
+                matrix[i][j] = Integer.parseInt(counts[j]);
+            }
+        }
+        return Metrics.fromConfusionMatrix(labels, matrix);
     }
 
     @Override
@@ -123,7 +190,7 @@ public class FileExperimentStorage implements ExperimentStorage {
 
             String[] fields = line.split("\t", -1);
 
-            if (fields.length != 10) {
+            if (fields.length != OLD_FIELD_COUNT && fields.length != FIELD_COUNT) {
                 throw new IOException(
                         "Invalid experiment record at line " + lineNumber);
             }
@@ -157,8 +224,7 @@ public class FileExperimentStorage implements ExperimentStorage {
                         parameters,
                         Double.parseDouble(fields[5]),
                         Long.parseLong(fields[6]),
-                        Metrics.fromAccuracy(
-                                Double.parseDouble(fields[7])),
+                        readMetrics(fields),
                         Long.parseLong(fields[8]),
                         decode(fields[9]));
 

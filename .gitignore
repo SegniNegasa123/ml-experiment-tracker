@@ -20,4 +20,5 @@ target/
 
 # Generated experiment data
 data/experiments.txt
+data/experiments.txt.tmp
 experiments.csv
