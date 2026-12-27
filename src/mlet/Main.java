@@ -47,6 +47,9 @@ public class Main {
             System.out.println(
                     "Could not initialize experiment storage: "
                             + e.getMessage());
+        } catch (IllegalStateException e) {
+            System.out.println();
+            System.out.println(e.getMessage());
         }
 
         System.out.println("Goodbye!");
@@ -144,8 +147,7 @@ public class Main {
 
         long seed = readLong("Enter random seed: ");
 
-        System.out.print("Enter experiment notes: ");
-        String notes = INPUT.nextLine().trim();
+        String notes = readLine("Enter experiment notes (optional): ");
 
         System.out.println("\nRunning experiment...");
 
@@ -157,7 +159,7 @@ public class Main {
                 notes);
 
         System.out.println("\nExperiment completed successfully!");
-        System.out.println(experiment);
+        printExperiment(experiment);
     }
 
     /**
@@ -249,7 +251,30 @@ public class Main {
         }
 
         for (Experiment experiment : experiments) {
-            System.out.println(experiment);
+            printExperiment(experiment);
+        }
+    }
+
+    /**
+     * Prints one experiment as a short, readable block.
+     */
+    private static void printExperiment(Experiment experiment) {
+
+        System.out.println();
+        System.out.printf("Experiment #%d  (%s)%n",
+                experiment.getId(), experiment.getTimestamp());
+        System.out.printf("  Dataset:       %s%n", experiment.getDatasetName());
+        System.out.printf("  Model:         %s %s%n",
+                experiment.getModelName(), experiment.getParameters());
+        System.out.printf("  Split / seed:  %.2f / %d%n",
+                experiment.getSplitRatio(), experiment.getSeed());
+        System.out.printf("  Accuracy:      %.4f%n",
+                experiment.getMetrics().getAccuracy());
+        System.out.printf("  Training time: %d ms%n",
+                experiment.getTrainingTimeMillis());
+
+        if (!experiment.getNotes().isEmpty()) {
+            System.out.printf("  Notes:         %s%n", experiment.getNotes());
         }
     }
 
@@ -288,20 +313,23 @@ public class Main {
 
         System.out.println("\n========== COMPARISON ==========");
 
-        System.out.println("Metric             Experiment "
-                + first.getId() + "     Experiment " + second.getId());
-
-        System.out.printf("Model              %-18s %s%n",
+        System.out.printf("%-20s %-22s %-22s%n", "",
+                "Experiment " + first.getId(),
+                "Experiment " + second.getId());
+        System.out.printf("%-20s %-22s %-22s%n", "Model",
                 first.getModelName(), second.getModelName());
-
-        System.out.printf("Dataset            %-18s %s%n",
+        System.out.printf("%-20s %-22s %-22s%n", "Parameters",
+                first.getParameters(), second.getParameters());
+        System.out.printf("%-20s %-22s %-22s%n", "Dataset",
                 first.getDatasetName(), second.getDatasetName());
-
-        System.out.printf("Accuracy           %-18.4f %.4f%n",
+        System.out.printf("%-20s %-22.2f %-22.2f%n", "Split ratio",
+                first.getSplitRatio(), second.getSplitRatio());
+        System.out.printf("%-20s %-22d %-22d%n", "Seed",
+                first.getSeed(), second.getSeed());
+        System.out.printf("%-20s %-22.4f %-22.4f%n", "Accuracy",
                 first.getMetrics().getAccuracy(),
                 second.getMetrics().getAccuracy());
-
-        System.out.printf("Training time (ms) %-18d %d%n",
+        System.out.printf("%-20s %-22d %-22d%n", "Training time (ms)",
                 first.getTrainingTimeMillis(),
                 second.getTrainingTimeMillis());
 
@@ -319,8 +347,12 @@ public class Main {
 
         int choice = readInt("Choose search type: ");
 
-        System.out.print("Enter search name: ");
-        String name = INPUT.nextLine().trim();
+        if (choice != 1 && choice != 2) {
+            System.out.println("Invalid search option.");
+            return;
+        }
+
+        String name = readLine("Enter search name: ");
 
         List<Experiment> results;
 
@@ -345,7 +377,7 @@ public class Main {
         }
 
         for (Experiment experiment : results) {
-            System.out.println(experiment);
+            printExperiment(experiment);
         }
     }
 
@@ -392,7 +424,7 @@ public class Main {
         System.out.println("\n--- Sorted Experiments ---");
 
         for (Experiment experiment : sorted) {
-            System.out.println(experiment);
+            printExperiment(experiment);
         }
     }
 
@@ -410,9 +442,8 @@ public class Main {
             return;
         }
 
-        System.out.print("Enter CSV file name (default: experiments.csv): ");
-
-        String fileName = INPUT.nextLine().trim();
+        String fileName = readLine(
+                "Enter CSV file name (default: experiments.csv): ");
 
         if (fileName.isEmpty()) {
             fileName = "experiments.csv";
@@ -466,11 +497,9 @@ public class Main {
     }
 
     /**
-     * Reads an integer safely.
+     * Reads one trimmed line, or stops the program if the input has ended.
      */
-    private static int readInt(String prompt) {
-
-    while (true) {
+    private static String readLine(String prompt) {
 
         System.out.print(prompt);
 
@@ -479,57 +508,48 @@ public class Main {
                     "No console input available. Please restart the application.");
         }
 
-        try {
-            return Integer.parseInt(INPUT.nextLine().trim());
+        return INPUT.nextLine().trim();
+    }
 
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid whole number.");
+    /**
+     * Reads an integer safely.
+     */
+    private static int readInt(String prompt) {
+
+        while (true) {
+            try {
+                return Integer.parseInt(readLine(prompt));
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid whole number.");
+            }
         }
     }
-}
 
     /**
      * Reads a long integer safely.
      */
     private static long readLong(String prompt) {
 
-    while (true) {
-
-        System.out.print(prompt);
-
-        if (!INPUT.hasNextLine()) {
-            throw new IllegalStateException(
-                    "No console input available. Please restart the application.");
-        }
-
-        try {
-            return Long.parseLong(INPUT.nextLine().trim());
-
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid integer.");
+        while (true) {
+            try {
+                return Long.parseLong(readLine(prompt));
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid integer.");
+            }
         }
     }
-}
+
     /**
      * Reads a decimal number safely.
      */
     private static double readDouble(String prompt) {
 
-    while (true) {
-
-        System.out.print(prompt);
-
-        if (!INPUT.hasNextLine()) {
-            throw new IllegalStateException(
-                    "No console input available. Please restart the application.");
-        }
-
-        try {
-            return Double.parseDouble(INPUT.nextLine().trim());
-
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid decimal number.");
+        while (true) {
+            try {
+                return Double.parseDouble(readLine(prompt));
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid decimal number.");
+            }
         }
     }
-}
 }
