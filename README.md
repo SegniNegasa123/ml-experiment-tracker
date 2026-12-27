@@ -1,6 +1,6 @@
 # MLET: Machine Learning Experiment Tracker
 
-![Build](https://github.com/<SegniNegasa123>/ml-experiment-tracker/actions/workflows/build.yml/badge.svg)
+![Build](https://github.com/SegniNegasa123/ml-experiment-tracker/actions/workflows/build.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 
 
@@ -12,25 +12,39 @@ When people train machine learning models, they try many settings and usually lo
 
 ## Features
 
-- [ ] Load datasets from CSV files (Iris, Wine)
-- [ ] Train and evaluate models: k-Nearest Neighbors, Gaussian Naive Bayes
-- [ ] Record each experiment: model, parameters, data split, metrics, training time, notes
-- [ ] Metrics: accuracy, macro precision, recall, F1-score, confusion matrix
-- [ ] Search by model or dataset, sort by metric, compare experiments side by side
-- [ ] Persistent storage in plain text files
-- [ ] Export a summary report as CSV
+- [x] Load datasets from CSV files (Iris, Wine)
+- [x] Train and evaluate models: k-Nearest Neighbors, Gaussian Naive Bayes
+- [x] Record each experiment: model, parameters, data split, metrics, training time, notes
+- [x] Metrics: accuracy
+- [ ] Metrics: macro precision, recall, F1-score, confusion matrix (in progress)
+- [x] Search by model or dataset, sort by metric, compare experiments side by side
+- [x] Persistent storage in plain text files
+- [x] Export a summary report as CSV
 
-## Example session (planned, illustrative)
+## Example session
 
 ```text
-=== MLET: Machine Learning Experiment Tracker ===
-1. Run new experiment
+=== ML Experiment Tracker (MLET) ===
+========== MAIN MENU ==========
+1. Run experiment
 2. List experiments
 3. Compare experiments
-4. Exit
-> 1
-Dataset: iris.csv | Model: k-NN | k = 5 | Split: 80/20
-Experiment #3 saved.
+4. Search experiments
+5. Sort experiments
+6. Export experiments to CSV
+0. Exit
+Choose an option: 1
+Choose dataset: 1
+Choose model: 1
+Enter k (number of neighbors): 5
+Enter training split ratio (0.1 - 0.9): 0.8
+Enter random seed: 42
+
+Experiment #1  (2026-12-27T17:02:40Z)
+  Dataset:       iris
+  Model:         k-NN {k=5}
+  Split / seed:  0.80 / 42
+  Accuracy:      0.9333
 ```
 
 ## Getting Started
@@ -38,7 +52,7 @@ Experiment #3 saved.
 **Requirements:** JDK 17 or newer, Git.
 
 ```bash
-git clone https://github.com/<SegniNegasa123>/ml-experiment-tracker.git
+git clone https://github.com/SegniNegasa123/ml-experiment-tracker.git
 cd ml-experiment-tracker
 ```
 
@@ -48,6 +62,8 @@ Build and run (Windows PowerShell):
 javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
 java -cp out mlet.Main
 ```
+
+Run the program from the project root folder. It reads `data/iris.csv` and `data/wine.csv` by that relative path, and saves experiments to `data/experiments.txt`.
 
 Build and run (macOS / Linux):
 
@@ -92,13 +108,13 @@ Both come from the UCI Machine Learning Repository. See [data/README.md](data/RE
 
 | Version | Goal | Status |
 |---|---|---|
-| v0.1 | Project setup, repository, starter classes | In progress |
-| v0.2 | MVP: load Iris, run k-NN, save, list, compare | Planned |
-| v1.0 | Naive Bayes, Wine, search, sort, export, tests | Planned |
+| v0.1 | Project setup, repository, starter classes | Done |
+| v0.2 | MVP: load Iris, run k-NN, save, list, compare | Done |
+| v1.0 | Full metrics (precision, recall, F1, confusion matrix), unit tests, final polish | In progress |
 
 ## Contributing
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before you commit.
 
 ## Team
 
