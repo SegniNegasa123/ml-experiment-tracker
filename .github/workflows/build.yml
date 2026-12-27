@@ -20,3 +20,7 @@ jobs:
           mkdir out
           find src -name "*.java" > sources.txt
           javac -Xlint:all -d out @sources.txt
+      - name: Test
+        run: |
+          javac -cp out -d out test/mlet/MletTest.java
+          java -cp out mlet.MletTest
